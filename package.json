@@ -1,0 +1,21 @@
+{
+  "name": "bam",
+  "version": "1.0.0",
+  "description": "使用片假名麻将牌，目标为凑出《碧蓝档案》中出场学生们名字的游戏。",
+  "main": "index.js",
+  "dependencies": {
+    "ts-node": "^10.9.2",
+    "typescript": "^5.8.3"
+  },
+  "devDependencies": {},
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "ssh://git@ec2-13-113-145-36.ap-northeast-1.compute.amazonaws.com/home/git/repositories/bam.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC"
+}
