@@ -3,7 +3,11 @@ import { Tile } from "./Tile";
 import { Player } from "./Player";
 import { GameState } from "./GameState";
 import { RuleEngine } from "./RuleEngine";
-import { SimplePlayRule } from "./SimplePlayRule";
+import { BasicPlayRule } from "./BasicPlayRule";
+import { KatakanaDeck } from "./KatakanaDeck";
+
+const deckFactory = new KatakanaDeck();
+
 
 const rl = readline.createInterface({
     input: process.stdin,
@@ -12,20 +16,20 @@ const rl = readline.createInterface({
 
 // 初始化玩家和牌堆
 const player = new Player("你");
-const deck: Tile[] = []; // 简单示范，空牌堆
+const deck = deckFactory.createDeck();
 const gameState = new GameState([player], deck);
 
-// 发13张牌（示例）
-player.hand = [
-    new Tile("W", 1), new Tile("W", 2), new Tile("W", 3),
-    new Tile("T", 5), new Tile("T", 5), new Tile("T", 6),
-    new Tile("T", 7), new Tile("F", "东"), new Tile("F", "东"),
-    new Tile("F", "发"), new Tile("F", "发"), new Tile("F", "白"), new Tile("F", "白")
-];
+// // 发13张牌（示例）
+// player.hand = [
+//     new Tile("W", 1), new Tile("W", 2), new Tile("W", 3),
+//     new Tile("T", 5), new Tile("T", 5), new Tile("T", 6),
+//     new Tile("T", 7), new Tile("F", "东"), new Tile("F", "东"),
+//     new Tile("F", "发"), new Tile("F", "发"), new Tile("F", "白"), new Tile("F", "白")
+// ];
 
 // 初始化规则引擎，注册自定义规则
 const ruleEngine = new RuleEngine();
-ruleEngine.register(SimplePlayRule);
+ruleEngine.register(BasicPlayRule);
 
 function showHand() {
     console.log(`你的手牌：[${player.showHand()}]`);

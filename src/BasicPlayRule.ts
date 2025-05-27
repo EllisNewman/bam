@@ -2,8 +2,8 @@ import { Rule } from "./Rule";
 import { GameState } from "./GameState";
 import { Player } from "./Player";
 
-export const SimplePlayRule: Rule = {
-    name: "SimplePlayRule",
+export const BasicPlayRule: Rule = {
+    name: "BasicPlayRule",
 
     canApply(gameState: GameState, player: Player, action: string, params?: any): boolean {
         if (action !== "play") return true;
