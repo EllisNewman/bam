@@ -24,7 +24,7 @@ export class KatakanaDeck {
 
         this.katakanaWeights = {};
         for (const k of baseKatakana) {
-            this.katakanaWeights[k] = 1;
+            this.katakanaWeights[k] = 2;
         }
 
         if (customWeights) {

@@ -6,9 +6,45 @@ import { RuleEngine } from "./RuleEngine";
 import { BasicPlayRule } from "./BasicPlayRule";
 import { KatakanaDeck } from "./KatakanaDeck";
 
-const deckFactory = new KatakanaDeck();
+const deckFactory = new KatakanaDeck({
+    "ア": 2,
+    "イ": 2,
+    "ウ": 2,
+    "エ": 2,
+    "オ": 2,
+    "カ": 2,
+    "キ": 2,
+    "ク": 2,
+    "ケ": 2,
+    "コ": 2,
+    "ナ": 2,
+    "ニ": 2,
+    "ヌ": 2,
+    "ネ": 2,
+    "ノ": 2,
+    "ハ": 2,
+    "ヒ": 2,
+    "フ": 2,
+    "ヘ": 2,
+    "ホ": 2,
+    "マ": 2,
+    "ミ": 2,
+    "ム": 2,
+    "メ": 2,
+    "モ": 2,
+    "ヤ": 2,
+    "ユ": 2,
+    "ヨ": 2,
+    "ラ": 2,
+    "リ": 2,
+    "ル": 2,
+    "ロ": 2,
+    "ワ": 2,
+    "ヲ": 2,
+    "ン": 2
+});
 
-
+// 初始化输入输出
 const rl = readline.createInterface({
     input: process.stdin,
     output: process.stdout
@@ -19,13 +55,9 @@ const player = new Player("你");
 const deck = deckFactory.createDeck();
 const gameState = new GameState([player], deck);
 
-// // 发13张牌（示例）
-// player.hand = [
-//     new Tile("W", 1), new Tile("W", 2), new Tile("W", 3),
-//     new Tile("T", 5), new Tile("T", 5), new Tile("T", 6),
-//     new Tile("T", 7), new Tile("F", "东"), new Tile("F", "东"),
-//     new Tile("F", "发"), new Tile("F", "发"), new Tile("F", "白"), new Tile("F", "白")
-// ];
+// 从牌堆顶端拿出13张牌进行分发
+const tiles = deck.slice(0, 13);
+player.hand = tiles;
 
 // 初始化规则引擎，注册自定义规则
 const ruleEngine = new RuleEngine();
