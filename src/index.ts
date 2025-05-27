@@ -7,7 +7,7 @@ import { BasicPlayRule } from "./BasicPlayRule";
 import { KatakanaDeck } from "./KatakanaDeck";
 
 const deckFactory = new KatakanaDeck({
-    "ア": 2,
+    "ア": 5,
     "イ": 2,
     "ウ": 2,
     "エ": 2,
@@ -15,11 +15,11 @@ const deckFactory = new KatakanaDeck({
     "カ": 2,
     "キ": 2,
     "ク": 2,
-    "ケ": 2,
+    "ケ": 1,
     "コ": 2,
     "ナ": 2,
     "ニ": 2,
-    "ヌ": 2,
+    "ヌ": 0,
     "ネ": 2,
     "ノ": 2,
     "ハ": 2,
@@ -38,9 +38,9 @@ const deckFactory = new KatakanaDeck({
     "ラ": 2,
     "リ": 2,
     "ル": 2,
-    "ロ": 2,
+    "ロ": 0,
     "ワ": 2,
-    "ヲ": 2,
+    "ヲ": 0,
     "ン": 2
 });
 
@@ -53,6 +53,9 @@ const rl = readline.createInterface({
 // 初始化玩家和牌堆
 const player = new Player("你");
 const deck = deckFactory.createDeck();
+
+deck.slice(0, 20); // TODO: delete this line
+
 const gameState = new GameState([player], deck);
 
 // 从牌堆顶端拿出13张牌进行分发
@@ -64,14 +67,36 @@ const ruleEngine = new RuleEngine();
 ruleEngine.register(BasicPlayRule);
 
 function showHand() {
-    console.log(`你的手牌：[${player.showHand()}]`);
+    console.log(`你的手牌：${player.showHand()}`);
 }
 
 function askInput() {
     rl.question("请输入操作（格式：打 牌，如：打 5T）：", (input) => {
         input = input.trim();
-        if (input.startsWith("打 ")) {
-            const tileStr = input.slice(2).trim();
+        if (input.startsWith("交换") || input.startsWith("change")) {
+            let positions = [];
+            if (input.startsWith("change")) {
+                positions = input.slice(6).trim().split(",");
+            } else {
+                positions = input.slice(2).trim().split(",");
+            }
+            if (positions.length !== 2) {
+                console.log("交换格式错误，请使用格式：交换x,y，其中x,y为数字");
+                return;
+            }
+            const [pos1, pos2] = positions.map(p => parseInt(p.trim()));
+            if (isNaN(pos1) || isNaN(pos2)) {
+                console.log("请输入有效的数字位置");
+                return;
+            }
+            if (ruleEngine.canApply(gameState, player, "swap", { pos1, pos2 })) {
+                ruleEngine.apply(gameState, player, "swap", { pos1, pos2 });
+            } else {
+                console.log(`不能交换位置 ${pos1} 和 ${pos2} 的牌`);
+            }
+        }
+        if (input.startsWith("打")) {
+            const tileStr = input.slice(1).trim();
             if (ruleEngine.canApply(gameState, player, "play", { tile: tileStr })) {
                 ruleEngine.apply(gameState, player, "play", { tile: tileStr });
             } else {

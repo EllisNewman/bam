@@ -5,6 +5,6 @@ export class Player {
     constructor(public name: string) { }
 
     showHand(): string {
-        return this.hand.map(t => t.toString()).join(", ");
+        return this.hand.map((t, index) => `【${index + 1}. ${t.toString()}】`).join(", ");
     }
 }

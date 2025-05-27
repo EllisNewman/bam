@@ -1,6 +1,4 @@
-export class Tile {
-    constructor(public symbol: string) { }
-}
+import { Tile } from "./Tile";
 
 type KatakanaWeightMap = { [symbol: string]: number };
 
