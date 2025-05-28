@@ -16,6 +16,7 @@
                 "${workspaceFolder}/src/index.ts"
             ],
             "cwd": "${workspaceFolder}",
+            "console": "integratedTerminal",
             "internalConsoleOptions": "openOnSessionStart",
             "skipFiles": [
                 "<node_internals>/**"

@@ -58,8 +58,8 @@ deck.slice(0, 20); // TODO: delete this line
 
 const gameState = new GameState([player], deck);
 
-// 从牌堆顶端拿出13张牌进行分发
-const tiles = deck.slice(0, 13);
+// 从牌堆顶端拿出10张牌进行分发
+const tiles = deck.slice(0, 10);
 player.hand = tiles;
 
 // 初始化规则引擎，注册自定义规则
@@ -71,7 +71,7 @@ function showHand() {
 }
 
 function askInput() {
-    rl.question("请输入操作（格式：打 牌，如：打 5T）：", (input) => {
+    rl.question("请输入操作（格式：操作+牌号，如：打1）：", (input) => {
         input = input.trim();
         if (input.startsWith("交换") || input.startsWith("change")) {
             let positions = [];
