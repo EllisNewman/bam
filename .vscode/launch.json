@@ -8,10 +8,26 @@
             "type": "node",
             "request": "launch",
             "name": "Run index.ts",
-            "program": "${workspaceFolder}/node_modules/ts-node/dist/bin.js",
-            "args": ["${workspaceFolder}/src/index.ts"],
+            "runtimeExecutable": "node",
+            "runtimeArgs": [
+                "${workspaceFolder}/node_modules/ts-node/dist/bin.js"
+            ],
+            "args": [
+                "${workspaceFolder}/src/index.ts"
+            ],
             "cwd": "${workspaceFolder}",
-            "internalConsoleOptions": "openOnSessionStart"
-          }
+            "internalConsoleOptions": "openOnSessionStart",
+            "skipFiles": [
+                "<node_internals>/**"
+            ],
+            "env": {
+                "TS_NODE_PROJECT": "${workspaceFolder}/tsconfig.json"
+            },
+            "sourceMaps": true,
+            "resolveSourceMapLocations": [
+                "${workspaceFolder}/**",
+                "!**/node_modules/**"
+            ]
+        }
     ]
 }
