@@ -1,4 +1,4 @@
-import { Rule } from "./Rule";
+import { Rule } from "./rule/Rule";
 import { GameState } from "./GameState";
 import { Player } from "./Player";
 
@@ -9,11 +9,11 @@ export class RuleEngine {
         this.rules.push(rule);
     }
 
-    canApply(gameState: GameState, player: Player, action: string, params?: any): boolean {
-        return this.rules.every(rule => rule.canApply(gameState, player, action, params));
+    canApply(gameState: GameState, currentPlayerIndex: number, action: string, params?: any): boolean {
+        return this.rules.some(rule => rule.canApply(gameState, currentPlayerIndex, action, params));
     }
 
-    apply(gameState: GameState, player: Player, action: string, params?: any): void {
-        this.rules.forEach(rule => rule.apply(gameState, player, action, params));
+    apply(gameState: GameState, currentPlayerIndex: number, action: string, params?: any): void {
+        this.rules.forEach(rule => rule.apply(gameState, currentPlayerIndex, action, params));
     }
 }

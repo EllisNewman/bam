@@ -3,8 +3,10 @@ import { Tile } from "./Tile";
 import { Player } from "./Player";
 import { GameState } from "./GameState";
 import { RuleEngine } from "./RuleEngine";
-import { BasicPlayRule } from "./BasicPlayRule";
 import { KatakanaDeck } from "./KatakanaDeck";
+import * as PlayerTileRules from "./rule/PlayerTileActionRule";
+import * as TurnManageRule from "./rule/TurnManageRule";
+import { exit } from "process";
 
 const deckFactory = new KatakanaDeck({
     "ア": 5,
@@ -51,65 +53,101 @@ const rl = readline.createInterface({
 });
 
 // 初始化玩家和牌堆
+const selfPlayerIndex = 0;
 const player = new Player("你");
-const deck = deckFactory.createDeck();
+var deck = deckFactory.createDeck();
 
-deck.slice(0, 20); // TODO: delete this line
+deck = deck.splice(0, 20); // TODO: delete this line
 
 const gameState = new GameState([player], deck);
 
 // 从牌堆顶端拿出10张牌进行分发
-const tiles = deck.slice(0, 10);
+const tiles = deck.splice(0, 10);
 player.hand = tiles;
 
 // 初始化规则引擎，注册自定义规则
 const ruleEngine = new RuleEngine();
-ruleEngine.register(BasicPlayRule);
+ruleEngine.register(PlayerTileRules.PlayTileRule);
+ruleEngine.register(PlayerTileRules.SwapTileRule);
+ruleEngine.register(TurnManageRule.NextTurnRule);
+
 
 function showHand() {
     console.log(`你的手牌：${player.showHand()}`);
 }
 
-function askInput() {
-    rl.question("请输入操作（格式：操作+牌号，如：打1）：", (input) => {
-        input = input.trim();
-        if (input.startsWith("交换") || input.startsWith("change")) {
-            let positions = [];
-            if (input.startsWith("change")) {
-                positions = input.slice(6).trim().split(",");
+function askInput(): Promise<boolean> {
+    return new Promise((resolve) => {
+        rl.question("请输入操作（格式：操作+牌号，如：打1）：", async (input) => {
+            input = input.trim();
+            let turnFinish = false;
+            
+            if (input.startsWith("交换") || input.startsWith("exchange")) {
+                let positions = [];
+                if (input.startsWith("exchange")) {
+                    positions = input.slice(8).trim().split(",");
+                } else {
+                    positions = input.slice(2).trim().split(",");
+                }
+                if (positions.length !== 2) {
+                    console.log("交换格式错误，请使用格式：交换x,y，其中x,y为数字");
+                } else {
+                    const [pos1, pos2] = positions.map(p => parseInt(p.trim()));
+                    if (isNaN(pos1) || isNaN(pos2)) {
+                        console.log("请输入有效的数字位置");
+                    } else {
+                        if (ruleEngine.canApply(gameState, gameState.currentPlayerIndex, "swap", [pos1, pos2])) {
+                            ruleEngine.apply(gameState, gameState.currentPlayerIndex, "swap", [pos1, pos2]);
+                            showHand();
+                        } else {
+                            console.log(`不能交换位置 ${pos1} 和 ${pos2} 的牌`);
+                        }
+                    }
+                }
+            } else if (input.startsWith("打")) {
+                const tileIndex = input.slice(1).trim();
+                const index = parseInt(tileIndex);
+                if (isNaN(index)) {
+                    console.log("请输入有效的数字");
+                } else {
+                    if (ruleEngine.canApply(gameState, gameState.currentPlayerIndex, "play", { index: index })) {
+                        ruleEngine.apply(gameState, gameState.currentPlayerIndex, "play", { index: index });
+                        turnFinish = true;
+                    } else {
+                        console.log(`不能打出这张牌：${tileIndex}`);
+                    }
+                }
             } else {
-                positions = input.slice(2).trim().split(",");
+                console.log("无效命令，请使用格式：操作+牌号");
             }
-            if (positions.length !== 2) {
-                console.log("交换格式错误，请使用格式：交换x,y，其中x,y为数字");
-                return;
-            }
-            const [pos1, pos2] = positions.map(p => parseInt(p.trim()));
-            if (isNaN(pos1) || isNaN(pos2)) {
-                console.log("请输入有效的数字位置");
-                return;
-            }
-            if (ruleEngine.canApply(gameState, player, "swap", { pos1, pos2 })) {
-                ruleEngine.apply(gameState, player, "swap", { pos1, pos2 });
+            
+            if (turnFinish) {
+                resolve(true);
             } else {
-                console.log(`不能交换位置 ${pos1} 和 ${pos2} 的牌`);
+                // 递归调用，直到用户输入有效操作
+                const result = await askInput();
+                resolve(result);
             }
-        }
-        if (input.startsWith("打")) {
-            const tileStr = input.slice(1).trim();
-            if (ruleEngine.canApply(gameState, player, "play", { tile: tileStr })) {
-                ruleEngine.apply(gameState, player, "play", { tile: tileStr });
-            } else {
-                console.log(`不能打出这张牌：${tileStr}`);
-            }
-        } else {
-            console.log("无效命令，请使用格式：打 牌");
-        }
-        showHand();
-        askInput();
+        });
     });
 }
 
-// 启动交互
-showHand();
-askInput();
+// 异步游戏循环
+async function gameLoop() {
+    while(ruleEngine.canApply(gameState, 0, "next_turn", null)){
+        ruleEngine.apply(gameState, 0, "next_turn", null);
+        const player = gameState.players[gameState.currentPlayerIndex];
+        
+        // 显示手牌并等待用户输入
+        showHand();
+        await askInput();
+    }
+    
+    console.log("游戏结束");
+    console.log("流局，无人获得胜利");
+    rl.close();
+    process.exit(0);
+}
+
+// 启动游戏
+gameLoop().catch(console.error);
