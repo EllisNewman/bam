@@ -25,7 +25,7 @@ export const PlayTileRule: Rule = {
         if (tile) {
             //从手牌中移除
             player.hand.splice(tileIndex, 1);
-            console.log(`${player.name} 出了 ${tile.toString()}`);
+            console.log(`${player.name}打出了 ${tile.toString()}`);
         }
     }
 };
@@ -60,7 +60,7 @@ export const SwapTileRule: Rule = {
             //交换两张牌的顺序
             player.hand[tileIndex1] = tile2;
             player.hand[tileIndex2] = tile1;
-            console.log(`${player.name} 交换了 ${tile1.toString()} 和 ${tile2.toString()}`);
+            console.log(`${player.name}交换了 ${tile1.toString()} 和 ${tile2.toString()}`);
         }
     }
 };
