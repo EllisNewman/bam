@@ -64,3 +64,25 @@ export const SwapTileRule: Rule = {
         }
     }
 };
+
+export const DrawTileRule: Rule = {
+    name: "DrawTileRule",
+
+    canApply(gameState: GameState, currentPlayerIndex: number, action: string, params?: any): boolean {
+        const player = gameState.players[currentPlayerIndex];
+        if (action !== "draw") return false;
+        if (gameState.deck.length === 0) return false;
+        return true;
+    },
+
+    apply(gameState: GameState, currentPlayerIndex: number, action: string, params?: any): void {
+        const player = gameState.players[currentPlayerIndex];
+        if (action !== "draw") return;
+        if (gameState.deck.length === 0) return;
+        const tile = gameState.deck.splice(0, 1);
+        if (tile) {
+            player.hand = player.hand.concat(tile);
+            console.log(`${player.name}获得一张新牌：${tile.toString()}`);
+        }
+    }
+};
