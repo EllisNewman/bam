@@ -16,9 +16,9 @@ export const NextTurnRule: Rule = {
         //检查行为是否为next_turn
         if (action !== "next_turn") return;
         // 从牌堆顶端拿出1张牌进行分发
-        const tiles = gameState.deck.splice(0, 1);
-        console.log(`获得一张新牌：${tiles.toString()}`);
-        gameState.players[currentPlayerIndex].hand = gameState.players[currentPlayerIndex].hand.concat(tiles);
+        // const tiles = gameState.deck.splice(0, 1);
+        // console.log(`获得一张新牌：${tiles.toString()}`);
+        // gameState.players[currentPlayerIndex].hand = gameState.players[currentPlayerIndex].hand.concat(tiles);
     }
 }
 

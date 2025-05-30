@@ -9,7 +9,7 @@ import * as TurnManageRule from "./rule/TurnManageRule";
 import { exit } from "process";
 
 const deckFactory = new KatakanaDeck({
-    "ア": 5,
+    "ア": 4,
     "イ": 2,
     "ウ": 2,
     "エ": 2,
@@ -57,12 +57,12 @@ const selfPlayerIndex = 0;
 const player = new Player("你");
 var deck = deckFactory.createDeck();
 
-deck = deck.splice(0, 20); // TODO: delete this line
+deck = deck.splice(0, 30); // TODO: delete this line
 
 const gameState = new GameState([player], deck);
 
-// 从牌堆顶端拿出10张牌进行分发
-const tiles = deck.splice(0, 10);
+// 从牌堆顶端拿出11张牌进行分发
+const tiles = deck.splice(0, 11);
 player.hand = tiles;
 
 // 初始化规则引擎，注册自定义规则
@@ -70,6 +70,7 @@ const ruleEngine = new RuleEngine();
 ruleEngine.register(PlayerTileRules.PlayTileRule);
 ruleEngine.register(PlayerTileRules.SwapTileRule);
 ruleEngine.register(TurnManageRule.NextTurnRule);
+ruleEngine.register(PlayerTileRules.DrawTileRule);
 
 
 function showHand() {
@@ -112,6 +113,7 @@ function askInput(): Promise<boolean> {
                 } else {
                     if (ruleEngine.canApply(gameState, gameState.currentPlayerIndex, "play", { index: index })) {
                         ruleEngine.apply(gameState, gameState.currentPlayerIndex, "play", { index: index });
+                        // 成功出牌，进入下一阶段
                         turnFinish = true;
                     } else {
                         console.log(`不能打出这张牌：${tileIndex}`);
@@ -124,7 +126,7 @@ function askInput(): Promise<boolean> {
             if (turnFinish) {
                 resolve(true);
             } else {
-                // 递归调用，直到用户输入有效操作
+                // 递归调用，直到阶段结束进入下一阶段
                 const result = await askInput();
                 resolve(result);
             }
@@ -137,14 +139,19 @@ async function gameLoop() {
     while(ruleEngine.canApply(gameState, 0, "next_turn", null)){
         ruleEngine.apply(gameState, 0, "next_turn", null);
         const player = gameState.players[gameState.currentPlayerIndex];
+
+        // 摸牌阶段
+        if(ruleEngine.canApply(gameState, 0, "draw", null)){
+            ruleEngine.apply(gameState, 0, "draw", null);
+        }
         
-        // 显示手牌并等待用户输入
+        // 行动阶段，显示手牌并等待玩家输入
         showHand();
         await askInput();
     }
     
     console.log("游戏结束");
-    console.log("流局，无人获得胜利");
+    console.log("流局，无人获得胜利"); // TODO : 结果结算
     rl.close();
     process.exit(0);
 }

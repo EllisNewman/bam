@@ -72,6 +72,7 @@ export const DrawTileRule: Rule = {
         const player = gameState.players[currentPlayerIndex];
         if (action !== "draw") return false;
         if (gameState.deck.length === 0) return false;
+        if (player.hand.length >= player.MAX_HAND) return false;
         return true;
     },
 
@@ -81,6 +82,7 @@ export const DrawTileRule: Rule = {
         if (gameState.deck.length === 0) return;
         const tile = gameState.deck.splice(0, 1);
         if (tile) {
+            //添加至末尾
             player.hand = player.hand.concat(tile);
             console.log(`${player.name}获得一张新牌：${tile.toString()}`);
         }

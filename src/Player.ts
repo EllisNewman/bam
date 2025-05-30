@@ -2,6 +2,7 @@ import { Tile } from "./Tile";
 
 export class Player {
     hand: Tile[] = [];
+    MAX_HAND: number = 11;
     constructor(public name: string) { }
 
     showHand(): string {
