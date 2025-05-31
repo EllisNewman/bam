@@ -6,7 +6,28 @@ import { RuleEngine } from "./RuleEngine";
 import { KatakanaDeck } from "./KatakanaDeck";
 import * as PlayerTileRules from "./rule/PlayerTileActionRule";
 import * as TurnManageRule from "./rule/TurnManageRule";
+import { ScoreCalculationRule } from "./rule/ScoreCalculationRule";
+import { DefaultScoringRule } from "./scoring/DefaultScoringRule";
 import { exit } from "process";
+import * as fs from 'fs';
+import * as path from 'path';
+
+// 加载学生数据
+export interface Student {
+    id: number;
+    name: string;
+    school: string;
+}
+
+export const studentsData: Student[] = JSON.parse(
+    fs.readFileSync(path.join(__dirname, '../resources/students.json'), 'utf-8')
+);
+
+// 创建一个Map用于快速查找学生数据
+export const studentNameMap = new Map<string, Student>();
+studentsData.forEach(student => {
+    studentNameMap.set(student.name, student);
+});
 
 const deckFactory = new KatakanaDeck({
     "ア": 4,
@@ -71,7 +92,8 @@ ruleEngine.register(PlayerTileRules.PlayTileRule);
 ruleEngine.register(PlayerTileRules.SwapTileRule);
 ruleEngine.register(TurnManageRule.NextTurnRule);
 ruleEngine.register(PlayerTileRules.DrawTileRule);
-
+ruleEngine.register(PlayerTileRules.ChangeTileRule);
+ruleEngine.register(new ScoreCalculationRule(new DefaultScoringRule()));
 
 function showHand() {
     console.log(`你的手牌：${player.showHand()}`);
@@ -103,6 +125,19 @@ function askInput(): Promise<boolean> {
                         } else {
                             console.log(`不能交换位置 ${pos1} 和 ${pos2} 的牌`);
                         }
+                    }
+                }
+            } else if (input.startsWith("变") || input.startsWith("change")) {
+                const tileIndex = input.startsWith("变") ? input.slice(1).trim() : input.slice(6).trim();
+                const index = parseInt(tileIndex);
+                if (isNaN(index)) {
+                    console.log("请输入有效的数字");
+                } else {
+                    if (ruleEngine.canApply(gameState, gameState.currentPlayerIndex, "change", { index: index })) {
+                        ruleEngine.apply(gameState, gameState.currentPlayerIndex, "change", { index: index });
+                        showHand();
+                    } else {
+                        console.log(`不能变换这张牌：${tileIndex}`);
                     }
                 }
             } else if (input.startsWith("打")) {

@@ -88,3 +88,95 @@ export const DrawTileRule: Rule = {
         }
     }
 };
+
+// 清音→浊音→半浊音 变换
+export const ChangeTileRule: Rule = (() => {
+    const seionToDakuon: { [key: string]: string } = {
+        'ハ': 'バ', 'ヒ': 'ビ', 'フ': 'ブ', 'ヘ': 'ベ', 'ホ': 'ボ',
+        'カ': 'ガ', 'キ': 'ギ', 'ク': 'グ', 'ケ': 'ゲ', 'コ': 'ゴ',
+        'サ': 'ザ', 'シ': 'ジ', 'ス': 'ズ', 'セ': 'ゼ', 'ソ': 'ゾ',
+        'タ': 'ダ', 'チ': 'ヂ', 'ツ': 'ヅ', 'テ': 'デ', 'ト': 'ド'
+    };
+
+    const dakuonToSeion: { [key: string]: string } = {
+        'ガ': 'カ', 'ギ': 'キ', 'グ': 'ク', 'ゲ': 'ケ', 'ゴ': 'コ',
+        'ザ': 'サ', 'ジ': 'シ', 'ズ': 'ス', 'ゼ': 'セ', 'ゾ': 'ソ',
+        'ダ': 'タ', 'ヂ': 'チ', 'ヅ': 'ツ', 'デ': 'テ', 'ド': 'ト'
+    };
+
+    const dakuonToHandakuon: { [key: string]: string } = {
+        'バ': 'パ', 'ビ': 'ピ', 'ブ': 'プ', 'ベ': 'ペ', 'ボ': 'ポ'
+    };
+
+    const handakuonToSeion: { [key: string]: string } = {
+        'パ': 'ハ', 'ピ': 'ヒ', 'プ': 'フ', 'ペ': 'ヘ', 'ポ': 'ホ'
+    };
+
+    // 特殊变换规则（大小假名互换）
+    const specialTransform: { [key: string]: string } = {
+        // や行
+        'ヤ': 'ャ', 'ャ': 'ヤ',
+        'ユ': 'ュ', 'ュ': 'ユ',
+        'ヨ': 'ョ', 'ョ': 'ヨ',
+        // わ行
+        'ワ': 'ヮ', 'ヮ': 'ワ',
+        // あ行
+        'ア': 'ァ', 'ァ': 'ア',
+        'イ': 'ィ', 'ィ': 'イ',
+        'ウ': 'ゥ', 'ゥ': 'ウ',
+        'エ': 'ェ', 'ェ': 'エ',
+        'オ': 'ォ', 'ォ': 'オ',
+        // つ
+        'ツ': 'ッ', 'ッ': 'ツ'
+    };
+
+    // 内部函数：执行假名变换
+    function transformChar(char: string): string {
+        if (char in seionToDakuon) return seionToDakuon[char];
+        if (char in dakuonToSeion) return dakuonToSeion[char];
+        if (char in dakuonToHandakuon) return dakuonToHandakuon[char];
+        if (char in handakuonToSeion) return handakuonToSeion[char];
+        if (char in specialTransform) return specialTransform[char];
+        return char;
+    }
+
+    return {
+        name: "ChangeTileRule",
+
+        canApply(gameState: GameState, currentPlayerIndex: number, action: string, params?: any): boolean {
+            const player = gameState.players[currentPlayerIndex];
+            //检查行为是否为change
+            if (action !== "change") return false;
+            //检查牌是否在手牌中
+            const tileIndex = params?.index - 1;
+            if (tileIndex < 0 || tileIndex >= player.hand.length || player.hand[tileIndex] === undefined) return false;
+            //检查是否是可变换的假名
+            const tile = player.hand[tileIndex];
+            if (!tile) return false;
+            const currentChar = tile.toString();
+            
+            // 使用正则表达式匹配可变换的假名
+            return /[ハヒフヘホカキクケコサシスセソタチツテト]/.test(currentChar) || // 清音
+                   /[バビブベボガギグゲゴザジズゼゾダヂヅデド]/.test(currentChar) || // 浊音
+                   /[パピプペポ]/.test(currentChar) || // 半浊音
+                   /[ヤユヨワアイウエオツ]/.test(currentChar) || // 大假名
+                   /[ャュョヮァィゥェォッ]/.test(currentChar);   // 小假名
+        },
+
+        apply(gameState: GameState, currentPlayerIndex: number, action: string, params?: any): void {
+            const player = gameState.players[currentPlayerIndex];
+            if (action !== "change") return;
+            const tileIndex = params?.index - 1;
+            const tile = player.hand[tileIndex];
+            if (!tile) return;
+            
+            const currentChar = tile.toString();
+            const newChar = transformChar(currentChar);
+            
+            if (newChar && newChar !== currentChar) {
+                tile.setChar(newChar);
+                console.log(`${player.name}将${currentChar}变换为${newChar}`);
+            }
+        }
+    };
+})();

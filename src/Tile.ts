@@ -4,4 +4,8 @@ export class Tile {
     toString(): string {
         return this.symbol;
     }
+
+    setChar(newSymbol: string): void {
+        this.symbol = newSymbol;
+    }
 }
