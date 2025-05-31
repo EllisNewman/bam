@@ -11,7 +11,7 @@ export const PlayTileRule: Rule = {
         if (action !== "play") return false;
         //检查牌是否在手牌中
         const tileIndex = params?.index - 1;
-        if (!tileIndex || tileIndex < 0 || tileIndex >= player.hand.length || player.hand[tileIndex] === undefined) return false;
+        if (tileIndex < 0 || tileIndex >= player.hand.length || player.hand[tileIndex] === undefined) return false;
         return true;
     },
 

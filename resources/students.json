@@ -1,0 +1,572 @@
+[
+  {
+    "id": 10000,
+    "name": "アル",
+    "school": "Gehenna"
+  },
+  {
+    "id": 10001,
+    "name": "エイミ",
+    "school": "Millennium"
+  },
+  {
+    "id": 10002,
+    "name": "ハルナ",
+    "school": "Gehenna"
+  },
+  {
+    "id": 10003,
+    "name": "ヒフミ",
+    "school": "Trinity"
+  },
+  {
+    "id": 10004,
+    "name": "ヒナ",
+    "school": "Gehenna"
+  },
+  {
+    "id": 10005,
+    "name": "ホシノ",
+    "school": "Abydos"
+  },
+  {
+    "id": 10006,
+    "name": "イオリ",
+    "school": "Gehenna"
+  },
+  {
+    "id": 10007,
+    "name": "マキ",
+    "school": "Millennium"
+  },
+  {
+    "id": 10008,
+    "name": "ネル",
+    "school": "Millennium"
+  },
+  {
+    "id": 10009,
+    "name": "イズミ",
+    "school": "Gehenna"
+  },
+  {
+    "id": 10010,
+    "name": "シロコ",
+    "school": "Abydos"
+  },
+  {
+    "id": 10011,
+    "name": "シュン",
+    "school": "Shanhaijing"
+  },
+  {
+    "id": 10012,
+    "name": "スミレ",
+    "school": "Millennium"
+  },
+  {
+    "id": 10013,
+    "name": "ツルギ",
+    "school": "Trinity"
+  },
+  {
+    "id": 13000,
+    "name": "アカネ",
+    "school": "Millennium"
+  },
+  {
+    "id": 13001,
+    "name": "チセ",
+    "school": "Hyakkiyako"
+  },
+  {
+    "id": 13002,
+    "name": "アカリ",
+    "school": "Gehenna"
+  },
+  {
+    "id": 13003,
+    "name": "ハスミ",
+    "school": "Trinity"
+  },
+  {
+    "id": 13004,
+    "name": "ノノミ",
+    "school": "Abydos"
+  },
+  {
+    "id": 13005,
+    "name": "カヨコ",
+    "school": "Gehenna"
+  },
+  {
+    "id": 13006,
+    "name": "ムツキ",
+    "school": "Gehenna"
+  },
+  {
+    "id": 13007,
+    "name": "ジュンコ",
+    "school": "Gehenna"
+  },
+  {
+    "id": 13008,
+    "name": "セリカ",
+    "school": "Abydos"
+  },
+  {
+    "id": 13009,
+    "name": "ツバキ",
+    "school": "Hyakkiyako"
+  },
+  {
+    "id": 13010,
+    "name": "ユウカ",
+    "school": "Millennium"
+  },
+  {
+    "id": 16000,
+    "name": "ハルカ",
+    "school": "Gehenna"
+  },
+  {
+    "id": 16001,
+    "name": "アスナ",
+    "school": "Millennium"
+  },
+  {
+    "id": 16002,
+    "name": "コトリ",
+    "school": "Millennium"
+  },
+  {
+    "id": 16003,
+    "name": "スズミ",
+    "school": "Trinity"
+  },
+  {
+    "id": 16004,
+    "name": "フィーナ",
+    "school": "Hyakkiyako"
+  },
+  {
+    "id": 20000,
+    "name": "ヒビキ",
+    "school": "Millennium"
+  },
+  {
+    "id": 20001,
+    "name": "カリン",
+    "school": "Millennium"
+  },
+  {
+    "id": 20002,
+    "name": "サヤ",
+    "school": "Shanhaijing"
+  },
+  {
+    "id": 23000,
+    "name": "アイリ",
+    "school": "Trinity"
+  },
+  {
+    "id": 23001,
+    "name": "フウカ",
+    "school": "Gehenna"
+  },
+  {
+    "id": 23002,
+    "name": "ハナエ",
+    "school": "Trinity"
+  },
+  {
+    "id": 23003,
+    "name": "ハレ",
+    "school": "Millennium"
+  },
+  {
+    "id": 23004,
+    "name": "ウタハ",
+    "school": "Millennium"
+  },
+  {
+    "id": 23005,
+    "name": "アヤネ",
+    "school": "Abydos"
+  },
+  {
+    "id": 26000,
+    "name": "チナツ",
+    "school": "Gehenna"
+  },
+  {
+    "id": 26001,
+    "name": "コタマ",
+    "school": "Millennium"
+  },
+  {
+    "id": 26002,
+    "name": "ジュリ",
+    "school": "Gehenna"
+  },
+  {
+    "id": 26003,
+    "name": "セリナ",
+    "school": "Trinity"
+  },
+  {
+    "id": 26004,
+    "name": "シミコ",
+    "school": "Trinity"
+  },
+  {
+    "id": 26005,
+    "name": "ヨシミ",
+    "school": "Trinity"
+  },
+  {
+    "id": 20003,
+    "name": "マシロ",
+    "school": "Trinity"
+  },
+  {
+    "id": 10014,
+    "name": "イズナ",
+    "school": "Hyakkiyako"
+  },
+  {
+    "id": 23006,
+    "name": "シズコ",
+    "school": "Hyakkiyako"
+  },
+  {
+    "id": 10015,
+    "name": "アリス",
+    "school": "Millennium"
+  },
+  {
+    "id": 10016,
+    "name": "ミドリ",
+    "school": "Millennium"
+  },
+  {
+    "id": 13011,
+    "name": "モモイ",
+    "school": "Millennium"
+  },
+  {
+    "id": 10017,
+    "name": "チェリノ",
+    "school": "RedWinter"
+  },
+  {
+    "id": 26006,
+    "name": "ノドカ",
+    "school": "RedWinter"
+  },
+  {
+    "id": 10018,
+    "name": "ユズ",
+    "school": "Millennium"
+  },
+  {
+    "id": 10019,
+    "name": "アズサ",
+    "school": "Trinity"
+  },
+  {
+    "id": 23007,
+    "name": "ハナコ",
+    "school": "Trinity"
+  },
+  {
+    "id": 10020,
+    "name": "コハル",
+    "school": "Trinity"
+  },
+  {
+    "id": 13012,
+    "name": "キリノ",
+    "school": "Valkyrie"
+  },
+  {
+    "id": 10029,
+    "name": "ナツ",
+    "school": "Trinity"
+  },
+  {
+    "id": 23008,
+    "name": "マリー",
+    "school": "Trinity"
+  },
+  {
+    "id": 20007,
+    "name": "ミク",
+    "school": "ETC"
+  },
+  {
+    "id": 20008,
+    "name": "アコ",
+    "school": "Gehenna"
+  },
+  {
+    "id": 16007,
+    "name": "トモエ",
+    "school": "RedWinter"
+  },
+  {
+    "id": 10033,
+    "name": "ワカモ",
+    "school": "Hyakkiyako"
+  },
+  {
+    "id": 16008,
+    "name": "フブキ",
+    "school": "Valkyrie"
+  },
+  {
+    "id": 20012,
+    "name": "セナ",
+    "school": "Gehenna"
+  },
+  {
+    "id": 20013,
+    "name": "チヒロ",
+    "school": "Millennium"
+  },
+  {
+    "id": 10034,
+    "name": "ミモリ",
+    "school": "Hyakkiyako"
+  },
+  {
+    "id": 10035,
+    "name": "ウイ",
+    "school": "Trinity"
+  },
+  {
+    "id": 10036,
+    "name": "ヒナタ",
+    "school": "Trinity"
+  },
+  {
+    "id": 10037,
+    "name": "マリナ",
+    "school": "RedWinter"
+  },
+  {
+    "id": 10038,
+    "name": "ミヤコ",
+    "school": "SRT"
+  },
+  {
+    "id": 20014,
+    "name": "サキ",
+    "school": "SRT"
+  },
+  {
+    "id": 10039,
+    "name": "ミユ",
+    "school": "SRT"
+  },
+  {
+    "id": 20015,
+    "name": "カエデ",
+    "school": "Hyakkiyako"
+  },
+  {
+    "id": 20016,
+    "name": "イロハ",
+    "school": "Gehenna"
+  },
+  {
+    "id": 16009,
+    "name": "ミチル",
+    "school": "Hyakkiyako"
+  },
+  {
+    "id": 10040,
+    "name": "ツクヨ",
+    "school": "Hyakkiyako"
+  },
+  {
+    "id": 10041,
+    "name": "ミサキ",
+    "school": "Arius"
+  },
+  {
+    "id": 20017,
+    "name": "ヒヨリ",
+    "school": "Arius"
+  },
+  {
+    "id": 10042,
+    "name": "アツコ",
+    "school": "Arius"
+  },
+  {
+    "id": 10048,
+    "name": "サオリ",
+    "school": "Arius"
+  },
+  {
+    "id": 20018,
+    "name": "モエ",
+    "school": "SRT"
+  },
+  {
+    "id": 10049,
+    "name": "カズサ",
+    "school": "Trinity"
+  },
+  {
+    "id": 10050,
+    "name": "ココナ",
+    "school": "Shanhaijing"
+  },
+  {
+    "id": 10052,
+    "name": "ノア",
+    "school": "Millennium"
+  },
+  {
+    "id": 20020,
+    "name": "ヒマリ",
+    "school": "Millennium"
+  },
+  {
+    "id": 10055,
+    "name": "シグレ",
+    "school": "RedWinter"
+  },
+  {
+    "id": 10058,
+    "name": "ミネ",
+    "school": "Trinity"
+  },
+  {
+    "id": 10059,
+    "name": "ミカ",
+    "school": "Trinity"
+  },
+  {
+    "id": 10060,
+    "name": "メグ",
+    "school": "Gehenna"
+  },
+  {
+    "id": 20023,
+    "name": "カンナ",
+    "school": "Valkyrie"
+  },
+  {
+    "id": 10061,
+    "name": "サクラコ",
+    "school": "Trinity"
+  },
+  {
+    "id": 10062,
+    "name": "トキ",
+    "school": "Millennium"
+  },
+  {
+    "id": 20024,
+    "name": "ナギサ",
+    "school": "Trinity"
+  },
+  {
+    "id": 10063,
+    "name": "コユキ",
+    "school": "Millennium"
+  },
+  {
+    "id": 10065,
+    "name": "カホ",
+    "school": "Hyakkiyako"
+  },
+  {
+    "id": 10068,
+    "name": "レイサ",
+    "school": "Trinity"
+  },
+  {
+    "id": 10069,
+    "name": "ルミ",
+    "school": "Shanhaijing"
+  },
+  {
+    "id": 10070,
+    "name": "ミナ",
+    "school": "Shanhaijing"
+  },
+  {
+    "id": 20026,
+    "name": "ミノリ",
+    "school": "RedWinter"
+  },
+  {
+    "id": 10075,
+    "name": "メル",
+    "school": "RedWinter"
+  },
+  {
+    "id": 13013,
+    "name": "モミジ",
+    "school": "RedWinter"
+  },
+  {
+    "id": 10077,
+    "name": "イチカ",
+    "school": "Trinity"
+  },
+  {
+    "id": 10078,
+    "name": "カスミ",
+    "school": "Gehenna"
+  },
+  {
+    "id": 10079,
+    "name": "ミコト",
+    "school": "Tokiwadai"
+  },
+  {
+    "id": 26011,
+    "name": "ルイコ",
+    "school": "Sakugawa"
+  },
+  {
+    "id": 10081,
+    "name": "ユカリ",
+    "school": "Hyakkiyako"
+  },
+  {
+    "id": 10082,
+    "name": "レンゲ",
+    "school": "Hyakkiyako"
+  },
+  {
+    "id": 10083,
+    "name": "キキョウ",
+    "school": "Hyakkiyako"
+  },
+  {
+    "id": 16014,
+    "name": "イブキ",
+    "school": "Gehenna"
+  },
+  {
+    "id": 20033,
+    "name": "マコト",
+    "school": "Gehenna"
+  },
+  {
+    "id": 10090,
+    "name": "ウミカ",
+    "school": "Hyakkiyako"
+  },
+  {
+    "id": 10093,
+    "name": "キララ",
+    "school": "Gehenna"
+  }
+]
