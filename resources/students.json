@@ -568,5 +568,65 @@
     "id": 10093,
     "name": "キララ",
     "school": "Gehenna"
+  },
+  {
+    "id": 10104,
+    "name": "レイジョ",
+    "school": "Shanhaijing"
+  },
+  {
+    "id": 20039,
+    "name": "キサキ",
+    "school": "Shanhaijing"
+  },
+  {
+    "id": 10107,
+    "name": "チアキ",
+    "school": "Gehenna"
+  },
+  {
+    "id": 20040,
+    "name": "サツキ",
+    "school": "Gehenna"
+  },
+  {
+    "id": 10110,
+    "name": "セイア",
+    "school": "Trinity"
+  },
+  {
+    "id": 20041,
+    "name": "リオ",
+    "school": "Millennium"
+  },
+  {
+    "id": 10115,
+    "name": "レイ",
+    "school": "Highlander"
+  },
+  {
+    "id": 10117,
+    "name": "ヒカリ",
+    "school": "Highlander"
+  },
+  {
+    "id": 10118,
+    "name": "ノゾミ",
+    "school": "Highlander"
+  },
+  {
+    "id": 16017,
+    "name": "アオバ",
+    "school": "Highlander"
+  },
+  {
+    "id": 10119,
+    "name": "ナグサ",
+    "school": "Hyakkiyako"
+  },
+  {
+    "id": 20046,
+    "name": "ニヤ",
+    "school": "Hyakkiyako"
   }
 ]
