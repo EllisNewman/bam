@@ -6,10 +6,16 @@ export const NextTurnRule: Rule = {
     name: "NextTurnRule",
 
     canApply(gameState: GameState, currentPlayerIndex: number, action: string, params?: any): boolean {
-        //检查行为是否为play
+        //检查行为是否为next_turn
         if (action !== "next_turn") return false;
         const deck = gameState.deck;
-        return deck.length > 0;
+        if (deck.length <= 0) return false;
+        var totalFinished = 0;
+        for(let index = 0; index < gameState.players.length; index++){
+            if(gameState.players[index].isFinished) totalFinished++;
+        }
+        if(totalFinished >= gameState.players.length) return false;
+        return true;
     },
 
     apply(gameState: GameState, currentPlayerIndex: number, action: string, params?: any): void {
@@ -18,6 +24,9 @@ export const NextTurnRule: Rule = {
         //移动至下一个玩家
         const playerCnt: number = gameState.players.length;
         gameState.currentPlayerIndex = gameState.currentPlayerIndex == playerCnt - 1 ? 0 : gameState.currentPlayerIndex + 1;
+        if(gameState.players[gameState.currentPlayerIndex].isFinished) {
+            this.apply(gameState, gameState.currentPlayerIndex, "next_turn", null);
+        }
     }
 }
 

@@ -82,7 +82,8 @@ ruleEngine.register(PlayerTileRules.SwapTileRule);
 ruleEngine.register(TurnManageRule.NextTurnRule);
 ruleEngine.register(PlayerTileRules.DrawTileRule);
 ruleEngine.register(PlayerTileRules.ChangeTileRule);
-ruleEngine.register(new ScoreCalculationRule(new DefaultScoringRule()));
+ruleEngine.register(PlayerTileRules.JudgmentRule);
+ruleEngine.register(new ScoreCalculationRule(DefaultScoringRule));
 
 function showHand() {
     console.log(`你的手牌：${player.showHand()}`);
@@ -90,9 +91,9 @@ function showHand() {
 
 function askInput(): Promise<boolean> {
     return new Promise((resolve) => {
-        rl.question("请输入操作（格式：操作+牌号，如：打1）：", async (input) => {
+        rl.question("请输入操作（例：交换1,2 / 打1 / 变1 / 判定 / 结算）：", async (input) => {
             input = input.trim();
-            let turnFinish = false;
+            let turnEnd = false;
             
             if (input.startsWith("交换") || input.startsWith("exchange")) {
                 let positions = [];
@@ -126,8 +127,31 @@ function askInput(): Promise<boolean> {
                         ruleEngine.apply(gameState, gameState.currentPlayerIndex, "change", { index: index });
                         showHand();
                     } else {
-                        console.log(`不能变换这张牌：${tileIndex}`);
+                        console.log(`不能变换这张牌。变换例：カ⇒ガ`);
                     }
+                }
+            } else if (input.startsWith("判定")) {
+                let positions = input.slice(2).trim().split(",");
+                if (positions.length === 0) {
+                    console.log("请输入有效的数字");
+                } else {
+                    // 执行姓名判定逻辑
+                    if (ruleEngine.canApply(gameState, gameState.currentPlayerIndex, "judgment", null)) {
+                        ruleEngine.apply(gameState, gameState.currentPlayerIndex, "judgment", null);
+                        if (ruleEngine.canApply(gameState, gameState.currentPlayerIndex, "calculate_score", null)) {
+                            ruleEngine.apply(gameState, gameState.currentPlayerIndex, "calculate_score", null);
+                        }
+                        showHand();
+                    } else {
+                        console.log("当前无法执行判定");
+                    }
+                }
+            } else if (input.startsWith("结算")) {
+                if (ruleEngine.canApply(gameState, gameState.currentPlayerIndex, "calculate_score", null)) {
+                    ruleEngine.apply(gameState, gameState.currentPlayerIndex, "calculate_score", null);
+                    turnEnd = true;
+                } else {
+                    console.log("当前无法执行结算");
                 }
             } else if (input.startsWith("打")) {
                 const tileIndex = input.slice(1).trim();
@@ -138,16 +162,16 @@ function askInput(): Promise<boolean> {
                     if (ruleEngine.canApply(gameState, gameState.currentPlayerIndex, "play", { index: index })) {
                         ruleEngine.apply(gameState, gameState.currentPlayerIndex, "play", { index: index });
                         // 成功出牌，进入下一阶段
-                        turnFinish = true;
+                        turnEnd = true;
                     } else {
                         console.log(`不能打出这张牌：${tileIndex}`);
                     }
                 }
             } else {
-                console.log("无效命令，请使用格式：操作+牌号");
+                console.log("无效命令。格式：交换1,2 / 打1 / 变1 / 判定 / 结算");
             }
             
-            if (turnFinish) {
+            if (turnEnd) {
                 resolve(true);
             } else {
                 // 递归调用，直到阶段结束进入下一阶段
@@ -175,7 +199,22 @@ async function gameLoop() {
     }
     
     console.log("游戏结束");
-    console.log("流局，无人获得胜利"); // TODO : 结果结算
+    for(let index = 0; index < gameState.players.length; index++){
+        if (ruleEngine.canApply(gameState, index, "calculate_score", null)) {
+            ruleEngine.apply(gameState, index, "calculate_score", null);
+        }
+    }
+    if(gameState.players.length > 1){
+        let maxScore = 0;
+        let winner = "";
+        for(let index = 0; index < gameState.players.length; index++){
+            if(gameState.players[index].score > maxScore){
+                maxScore = gameState.players[index].score;
+                winner = gameState.players[index].name;
+            }
+        }
+        console.log(`${winner}获得胜利，得分：${maxScore}`);
+    }
     rl.close();
     process.exit(0);
 }

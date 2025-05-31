@@ -1,6 +1,8 @@
 import { Rule } from "./Rule";
 import { GameState } from "../GameState";
 import { Player } from "../Player";
+import { studentNameMap, Student } from "../index";
+import { Tile } from "../Tile";
 
 export const PlayTileRule: Rule = {
     name: "PlayTileRule",
@@ -176,6 +178,103 @@ export const ChangeTileRule: Rule = (() => {
             if (newChar && newChar !== currentChar) {
                 tile.setChar(newChar);
                 console.log(`${player.name}将${currentChar}变换为${newChar}`);
+            }
+        }
+    };
+})();
+
+// 姓名判定相关接口
+interface NameMatch extends Tile {
+    name: string;
+    student: Student;
+    school: string;
+    startIndex: number;
+    endIndex: number;
+}
+
+interface JudgmentResult {
+    matches: NameMatch[];
+}
+
+export const JudgmentRule: Rule = (() => {
+
+    // 寻找从指定位置开始的最长匹配
+    function findLongestMatch(hand: any[], startIndex: number): NameMatch | null {
+        let longestMatch: NameMatch | null = null;
+        let maxLength = 0;
+        
+        // 从startIndex开始，尝试所有可能的结束位置
+        for (let endIndex = startIndex; endIndex < hand.length; endIndex++) {
+            const candidate = hand.slice(startIndex, endIndex + 1)
+                                 .map(tile => tile.symbol).join('');
+            
+            // 检查是否是有效的学生姓名
+            if (studentNameMap.has(candidate)) {
+                if (candidate.length > maxLength) {
+                    maxLength = candidate.length;
+                    longestMatch = {
+                        name: candidate,
+                        student: studentNameMap.get(candidate)!,
+                        school: studentNameMap.get(candidate)!.school,
+                        startIndex,
+                        endIndex,
+                        symbol: candidate,
+                        setChar: (char: string) => {}
+                    };
+                }
+            }
+        }
+        
+        return longestMatch;
+    }
+
+    // 执行姓名判定的核心逻辑
+    function executeNameJudgment(hand: any[]): JudgmentResult {
+        const matches: NameMatch[] = [];
+        let currentIndex = 0;
+        
+        while (currentIndex < hand.length) {
+            const match = findLongestMatch(hand, currentIndex);
+            if (match) {
+                matches.push(match);
+                currentIndex = match.endIndex + 1; // 跳转到匹配结束后的下一个索引
+            } else {
+                currentIndex++; // 当前位置无匹配，移动到下一个位置
+            }
+        }
+        
+        return { matches };
+    }
+
+    return {
+        name: "JudgmentRule",
+
+        canApply(gameState: GameState, currentPlayerIndex: number, action: string, params?: any): boolean {
+            if (action !== "judgment") return false;
+            
+            const player = gameState.players[currentPlayerIndex];
+            // 检查玩家是否有手牌
+            if (!player.hand || player.hand.length === 0) return false;
+            
+            return true;
+        },
+
+        apply(gameState: GameState, currentPlayerIndex: number, action: string, params?: any): void {
+            if (action !== "judgment") return;
+            
+            const player = gameState.players[currentPlayerIndex];
+            const judgmentResult = executeNameJudgment(player.hand);
+            
+            if (judgmentResult.matches.length > 0) {
+                console.log("找到的学生姓名：");
+                judgmentResult.matches.forEach((match, index) => {
+                    console.log(`${index + 1}. ${match.name} (索引 ${match.startIndex}-${match.endIndex})`);
+                });
+                player.combination = [];
+                player.combination.push(...judgmentResult.matches);
+                console.log(`总共找到 ${judgmentResult.matches.length} 个姓名`);
+            } else {
+                console.log("未找到任何学生姓名");
             }
         }
     };

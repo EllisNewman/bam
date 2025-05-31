@@ -1,13 +1,14 @@
-import { ScoringRule, Combination } from './ScoringRule';
+import { ScoringRule } from './ScoringRule';
 import { studentNameMap } from '../index';
+import { Tile } from '../Tile';
 
-export class DefaultScoringRule implements ScoringRule {
-    getBasicScore(combination: Combination): number {
-        const student = studentNameMap.get(combination.studentName);
+export const DefaultScoringRule: ScoringRule = {
+    getBasicScore(combination: Tile): number {
+        const student = studentNameMap.get(combination.symbol);
         if (!student) return 0;
 
         // 基础分数：根据名字长度计算
-        const nameLength = combination.tiles.length;
+        const nameLength = combination.symbol.length;
         switch (nameLength) {
             case 2:
                 return 30;  // 二字名字基础分
@@ -18,16 +19,16 @@ export class DefaultScoringRule implements ScoringRule {
             default:
                 return 0;   // 其他情况（不应该出现）
         }
-    }
+    },
 
-    getBonusScore(combinations: Combination[]): number {
+    getBonusScore(combinations: Tile[]): number {
         if (combinations.length < 2) return 0;
 
         const schools = new Map<string, number>();
         
         // 统计每个学校的组合数量
         combinations.forEach(combo => {
-            const student = studentNameMap.get(combo.studentName);
+            const student = studentNameMap.get(combo.symbol);
             if (student) {
                 schools.set(student.school, (schools.get(student.school) || 0) + 1);
             }

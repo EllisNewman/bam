@@ -1,7 +1,4 @@
-export interface Combination {
-    tiles: string[];
-    studentName: string;
-}
+import { Tile } from "../Tile";
 
 export interface ScoringRule {
     /**
@@ -9,12 +6,12 @@ export interface ScoringRule {
      * @param combination 牌组合信息
      * @returns 基础分数
      */
-    getBasicScore(combination: Combination): number;
+    getBasicScore(combination: Tile): number;
 
     /**
      * 计算多个组合的额外奖励分数
      * @param combinations 多个牌组合信息
      * @returns 奖励分数
      */
-    getBonusScore(combinations: Combination[]): number;
+    getBonusScore(combinations: Tile[]): number;
 } 

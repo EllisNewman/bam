@@ -5,11 +5,15 @@ export class Player {
     hand: Tile[];
     score: number;
     MAX_HAND: number = 11;
+    combination: Tile[];
+    isFinished: boolean;
 
     constructor(name: string) {
         this.name = name;
         this.hand = [];
         this.score = 0;
+        this.combination = [];
+        this.isFinished = false;
     }
 
     showHand(): string {
