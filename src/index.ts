@@ -91,7 +91,7 @@ function showHand() {
 
 function askInput(): Promise<boolean> {
     return new Promise((resolve) => {
-        rl.question("请输入操作（例：交换1,2 / 打1 / 变1 / 判定 / 结算）：", async (input) => {
+        rl.question("请输入操作（例：交换1,2 / 打1 / 变1 / 判定 / 结算（不再出牌））：", async (input) => {
             input = input.trim();
             let turnEnd = false;
             
@@ -138,8 +138,8 @@ function askInput(): Promise<boolean> {
                     // 执行姓名判定逻辑
                     if (ruleEngine.canApply(gameState, gameState.currentPlayerIndex, "judgment", null)) {
                         ruleEngine.apply(gameState, gameState.currentPlayerIndex, "judgment", null);
-                        if (ruleEngine.canApply(gameState, gameState.currentPlayerIndex, "calculate_score", null)) {
-                            ruleEngine.apply(gameState, gameState.currentPlayerIndex, "calculate_score", null);
+                        if (ruleEngine.canApply(gameState, gameState.currentPlayerIndex, "calculate_score", {type: "judgment"})) {
+                            ruleEngine.apply(gameState, gameState.currentPlayerIndex, "calculate_score", {type: "judgment"});
                         }
                         showHand();
                     } else {
@@ -147,8 +147,8 @@ function askInput(): Promise<boolean> {
                     }
                 }
             } else if (input.startsWith("结算")) {
-                if (ruleEngine.canApply(gameState, gameState.currentPlayerIndex, "calculate_score", null)) {
-                    ruleEngine.apply(gameState, gameState.currentPlayerIndex, "calculate_score", null);
+                if (ruleEngine.canApply(gameState, gameState.currentPlayerIndex, "calculate_score", {type: "player_finish"})) {
+                    ruleEngine.apply(gameState, gameState.currentPlayerIndex, "calculate_score", {type: "player_finish"});
                     turnEnd = true;
                 } else {
                     console.log("当前无法执行结算");
@@ -168,7 +168,7 @@ function askInput(): Promise<boolean> {
                     }
                 }
             } else {
-                console.log("无效命令。格式：交换1,2 / 打1 / 变1 / 判定 / 结算");
+                console.log("无效命令。格式：交换1,2 / 打1 / 变1 / 判定 / 结算（不再出牌）");
             }
             
             if (turnEnd) {
@@ -200,8 +200,8 @@ async function gameLoop() {
     
     console.log("游戏结束");
     for(let index = 0; index < gameState.players.length; index++){
-        if (ruleEngine.canApply(gameState, index, "calculate_score", null)) {
-            ruleEngine.apply(gameState, index, "calculate_score", null);
+        if (ruleEngine.canApply(gameState, index, "calculate_score", {type: "game_finish"})) {
+            ruleEngine.apply(gameState, index, "calculate_score", {type: "game_finish"});
         }
     }
     if(gameState.players.length > 1){

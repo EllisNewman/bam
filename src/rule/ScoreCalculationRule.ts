@@ -13,7 +13,7 @@ export class ScoreCalculationRule implements Rule {
     
     canApply(gameState: GameState, playerIndex: number, action: string, params?: any): boolean {
         if(action !== 'calculate_score') return false;
-        if(gameState.players[playerIndex].combination?.length == 0){
+        if(gameState.players[playerIndex].combination?.length == 0 && params?.type == "judgment"){
             console.log("你还没有进行判定。先执行判定以计算得分");
             return false;
         }
@@ -34,10 +34,14 @@ export class ScoreCalculationRule implements Rule {
         // 计算额外奖励分数
         totalScore += this.scoringRule.getBonusScore(player.combination);
 
-        // 更新玩家分数
-        if (!player.score) player.score = 0;
-        player.score = totalScore;
-        console.log(`${player.name}进行结算。得分：${player.score}`);
-        player.isFinished = true;
+        if(params.last){
+            // 更新玩家分数
+            if (!player.score) player.score = 0;
+            player.score = totalScore;
+            console.log(`${player.name}进行结算。得分：${player.score}`);
+            player.isFinished = true;
+        } else {
+            console.log(`${player.name}目前的得分：${totalScore}`);            
+        }
     }
 } 
