@@ -22,21 +22,27 @@ document.addEventListener('DOMContentLoaded', function() {
         window.location.href = '/rooms.html';
         return;
     }
-    
-    initializeSocket();
-    setupEventListeners();
-    updateRoomInfo();
+
+    initializeSession();
 });
+
+// 初始化会话和Socket连接
+async function initializeSession() {
+    try {
+        socket = await sessionManager.getSocket();
+        initializeSocket();
+        setupEventListeners();
+        updateRoomInfo();
+    } catch (error) {
+        console.error('初始化会话失败:', error);
+        alert('连接服务器失败，请刷新页面重试');
+    }
+}
 
 // 初始化Socket连接
 function initializeSocket() {
-    socket = io();
     
-    socket.on('connect', () => {
-        console.log('连接到服务器');
-        // 加入房间
-        socket.emit('join-game', { gameId: currentRoomId });
-    });
+    socket.emit('join-game', { gameId: currentRoomId });
     
     socket.on('disconnect', () => {
         console.log('与服务器断开连接');

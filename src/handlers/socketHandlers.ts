@@ -184,4 +184,22 @@ export class SocketHandlers {
             });
         }
     }
+
+    // 加入游戏
+    handleJoinGame(socket: Socket, data: SocketEventData['joinGame']) {
+        const userId = this.userSessionManager.getUserBySocket(socket.id);
+        if (!userId) return;
+
+        const { gameId } = data;
+        const game = this.gameManager.getGame(gameId);
+        if (game) {
+            game.addPlayer(userId, this.userSessionManager.getSession(userId)?.username || '未知玩家');
+            game.addSocket(userId, socket);
+            socket.join(gameId);
+            socket.emit('joined-game', { gameId });
+            game.sendRoomInfo(userId);
+        } else {
+            socket.emit('join-failed', { reason: '游戏不存在' });
+        }
+    }
 } 

@@ -47,6 +47,7 @@ io.on('connection', (socket: Socket) => {
     socket.on('game-action', (data) => socketHandlers.handleGameAction(socket, data));
     socket.on('ping', () => socketHandlers.handlePing(socket));
     socket.on('disconnect', () => socketHandlers.handleDisconnect(socket));
+    socket.on('join-game', (data) => socketHandlers.handleJoinGame(socket, data));
 });
 
 // 定期清理过期会话

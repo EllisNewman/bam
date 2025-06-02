@@ -55,4 +55,5 @@ export interface SocketEventData {
     createRoom: { name: string; maxPlayers: number };
     joinRoom: { gameId: string };
     gameAction: { action: string; params: any };
-} 
+    joinGame: { gameId: string };
+}
