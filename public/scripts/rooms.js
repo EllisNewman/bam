@@ -54,7 +54,7 @@ function initializeSocket() {
 // 设置事件监听器
 function setupEventListeners() {
     // 创建房间按钮
-    document.getElementById('create-room-btn').addEventListener('click', createRoom);
+    //document.getElementById('create-room-btn').addEventListener('click', createRoom);
     
     // 回车键创建房间
     document.getElementById('room-name').addEventListener('keypress', function(e) {
@@ -109,7 +109,7 @@ function createRoom() {
     socket.emit('create-room', { name: roomName, maxPlayers: maxPlayers });
     
     // 清空输入框
-    document.getElementById('room-name').value = '';
+    //document.getElementById('room-name').value = '';
 }
 
 // 显示房间列表

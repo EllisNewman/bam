@@ -29,6 +29,37 @@
                 "${workspaceFolder}/**",
                 "!**/node_modules/**"
             ]
+        },
+        {
+            "type": "node",
+            "request": "launch",
+            "name": "Debug Web Server",
+            "runtimeExecutable": "node",
+            "runtimeArgs": [
+                "${workspaceFolder}/node_modules/ts-node/dist/bin.js"
+            ],
+            "args": [
+                "${workspaceFolder}/src/web-server.ts"
+            ],
+            "cwd": "${workspaceFolder}",
+            "console": "integratedTerminal",
+            "internalConsoleOptions": "openOnSessionStart",
+            "skipFiles": [
+                "<node_internals>/**"
+            ],
+            "env": {
+                "TS_NODE_PROJECT": "${workspaceFolder}/tsconfig.json",
+                "NODE_ENV": "development"
+            },
+            "sourceMaps": true,
+            "resolveSourceMapLocations": [
+                "${workspaceFolder}/**",
+                "!**/node_modules/**"
+            ],
+            "restart": true,
+            "protocol": "inspector",
+            "port": 9229,
+            "address": "localhost"
         }
     ]
 }

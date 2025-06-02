@@ -88,6 +88,7 @@ class GameInstance {
     public createdAt: number;
     private players: Map<string, Player> = new Map();
     private sockets: Map<string, Socket> = new Map();
+    private cleanupTimer: NodeJS.Timeout | null = null; // 添加清理定时器
 
     constructor(public gameId: string, roomName: string = '新房间', maxPlayers: number = 4) {
         this.roomName = roomName;
@@ -154,6 +155,61 @@ class GameInstance {
             
             this.players.delete(socketId);
             this.sockets.delete(socketId);
+        }
+    }
+
+    // 添加方法：标记玩家临时离线（而不是完全移除）
+    markPlayerOffline(socketId: string) {
+        const player = this.players.get(socketId);
+        if (player) {
+            // 只移除socket连接，保留玩家数据
+            this.sockets.delete(socketId);
+            console.log(`玩家 ${player.name} 临时离线`);
+        }
+    }
+
+    // 添加方法：检查房间是否为空（没有在线socket）
+    isEmpty(): boolean {
+        return this.sockets.size === 0;
+    }
+
+    // 添加方法：重新连接玩家
+    reconnectPlayer(socketId: string, socket: Socket): boolean {
+        // 检查是否存在同名的离线玩家
+        for (const [oldSocketId, player] of this.players.entries()) {
+            if (!this.sockets.has(oldSocketId)) {
+                // 找到离线玩家，重新绑定socket
+                this.players.delete(oldSocketId);
+                this.players.set(socketId, player);
+                this.sockets.set(socketId, socket);
+                console.log(`玩家 ${player.name} 重新连接`);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    // 添加方法：调度延迟清理
+    scheduleCleanup() {
+        // 清除之前的定时器
+        if (this.cleanupTimer) {
+            clearTimeout(this.cleanupTimer);
+        }
+        
+        // 设置延迟清理（10秒后如果房间仍然为空则清理）
+        this.cleanupTimer = setTimeout(() => {
+            if (this.isEmpty()) {
+                console.log(`房间 ${this.gameId} 因为空闲被清理`);
+                gameManager.removeGame(this.gameId);
+            }
+        }, 10000); // 10秒延迟
+    }
+
+    // 添加方法：取消清理调度
+    cancelCleanup() {
+        if (this.cleanupTimer) {
+            clearTimeout(this.cleanupTimer);
+            this.cleanupTimer = null;
         }
     }
 
@@ -343,6 +399,7 @@ io.on('connection', (socket: Socket) => {
         const { name, maxPlayers } = data;
         const gameId = gameManager.createGame(socket.id, name, maxPlayers);
         const game = gameManager.getGame(gameId);
+        console.log('创建房间:', { gameId, name, maxPlayers });
         
         if (game) {
             game.addSocket(socket.id, socket);
@@ -357,21 +414,38 @@ io.on('connection', (socket: Socket) => {
     socket.on('join-game', (data: { gameId: string }) => {
         const { gameId } = data;
         const game = gameManager.getGame(gameId);
+        console.log(`加入房间:${gameId}`);
         
         if (game) {
-            const success = game.addPlayer(socket.id, `玩家${game.gameState.players.length + 1}`);
-            if (success) {
-                game.addSocket(socket.id, socket);
+            // 取消任何pending的清理操作
+            game.cancelCleanup();
+            
+            // 尝试重新连接现有玩家
+            const reconnected = game.reconnectPlayer(socket.id, socket);
+            
+            if (reconnected) {
+                // 重连成功
                 socket.join(gameId);
                 socket.emit('joined-game', { gameId });
                 game.sendRoomInfo(socket.id);
                 game.broadcastGameState();
-                game.broadcastMessage(`新玩家加入游戏`);
+                game.broadcastMessage(`玩家重新连接`);
             } else {
-                socket.emit('join-failed', { reason: '游戏房间已满' });
+                // 作为新玩家加入
+                const success = game.addPlayer(socket.id, `玩家${game.gameState.players.length + 1}`);
+                if (success) {
+                    game.addSocket(socket.id, socket);
+                    socket.join(gameId);
+                    socket.emit('joined-game', { gameId });
+                    game.sendRoomInfo(socket.id);
+                    game.broadcastGameState();
+                    game.broadcastMessage(`新玩家加入游戏`);
+                } else {
+                    socket.emit('join-failed', { reason: '游戏房间已满' });
+                }
             }
         } else {
-            socket.emit('join-failed', { reason: '游戏不存在' });
+            socket.emit('join-failed', { reason: '房间不存在' });
         }
     });
 
@@ -398,16 +472,17 @@ io.on('connection', (socket: Socket) => {
     socket.on('disconnect', () => {
         console.log('玩家断开连接:', socket.id);
         
-        // 从所有游戏中移除该玩家
+        // 从所有游戏中处理玩家断开
         Array.from(gameManager.getGames().values()).forEach(game => {
             if (game.hasSocket(socket.id)) {
-                game.removePlayer(socket.id);
-                game.broadcastMessage('有玩家离开了游戏');
+                // 标记玩家临时离线而不是移除
+                game.markPlayerOffline(socket.id);
+                game.broadcastMessage('有玩家暂时离线');
                 game.broadcastGameState();
                 
-                // 如果房间空了，删除房间
-                if (game.gameState.players.length === 0) {
-                    gameManager.removeGame(game.gameId);
+                // 如果房间空了（没有在线socket），调度延迟清理
+                if (game.isEmpty()) {
+                    game.scheduleCleanup();
                 }
             }
         });
