@@ -7,7 +7,7 @@
         {
             "type": "node",
             "request": "launch",
-            "name": "Run index.ts",
+            "name": "Run index.ts (Legacy)",
             "runtimeExecutable": "node",
             "runtimeArgs": [
                 "${workspaceFolder}/node_modules/ts-node/dist/bin.js"
@@ -33,7 +33,35 @@
         {
             "type": "node",
             "request": "launch",
-            "name": "Debug Web Server",
+            "name": "Debug Server (New Architecture)",
+            "runtimeExecutable": "node",
+            "runtimeArgs": [
+                "${workspaceFolder}/node_modules/ts-node/dist/bin.js"
+            ],
+            "args": [
+                "${workspaceFolder}/src/server.ts"
+            ],
+            "cwd": "${workspaceFolder}",
+            "console": "integratedTerminal",
+            "internalConsoleOptions": "openOnSessionStart",
+            "skipFiles": [
+                "<node_internals>/**"
+            ],
+            "env": {
+                "TS_NODE_PROJECT": "${workspaceFolder}/tsconfig.json",
+                "NODE_ENV": "development"
+            },
+            "sourceMaps": true,
+            "resolveSourceMapLocations": [
+                "${workspaceFolder}/**",
+                "!**/node_modules/**"
+            ],
+            "restart": true
+        },
+        {
+            "type": "node",
+            "request": "launch",
+            "name": "Debug Web Server (Legacy)",
             "runtimeExecutable": "node",
             "runtimeArgs": [
                 "${workspaceFolder}/node_modules/ts-node/dist/bin.js"
@@ -56,10 +84,7 @@
                 "${workspaceFolder}/**",
                 "!**/node_modules/**"
             ],
-            "restart": true,
-            "protocol": "inspector",
-            "port": 9229,
-            "address": "localhost"
+            "restart": true
         }
     ]
 }

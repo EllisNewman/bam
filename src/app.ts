@@ -1,0 +1,57 @@
+import express from 'express';
+import { createServer } from 'http';
+import { Server, Socket } from 'socket.io';
+import path from 'path';
+
+import { UserSessionManager } from './managers/UserSessionManager';
+import { GameManager } from './managers/GameManager';
+import { SocketHandlers } from './handlers/socketHandlers';
+import { HttpHandlers } from './handlers/httpHandlers';
+
+// 创建Express应用
+const app = express();
+const server = createServer(app);
+
+// 创建Socket.io服务器
+const io = new Server(server, {
+    cors: {
+        origin: "*",
+        methods: ["GET", "POST"]
+    }
+});
+
+// 静态文件服务
+app.use(express.static(path.join(__dirname, '../public')));
+
+// 创建管理器实例
+const userSessionManager = new UserSessionManager();
+const gameManager = new GameManager(userSessionManager);
+const socketHandlers = new SocketHandlers(userSessionManager, gameManager);
+
+// HTTP路由
+app.get('/', HttpHandlers.getIndex);
+app.get('/rooms.html', HttpHandlers.getRoomsPage);
+app.get('/game.html', HttpHandlers.getGamePage);
+app.get('/health', HttpHandlers.getHealth);
+
+// Socket.io连接处理
+io.on('connection', (socket: Socket) => {
+    console.log('新Socket连接:', socket.id);
+
+    // 绑定所有Socket事件处理器
+    socket.on('authenticate', (data) => socketHandlers.handleAuthenticate(socket, data));
+    socket.on('update-username', (data) => socketHandlers.handleUpdateUsername(socket, data));
+    socket.on('get-rooms-list', () => socketHandlers.handleGetRoomsList(socket));
+    socket.on('create-room', (data) => socketHandlers.handleCreateRoom(socket, data));
+    socket.on('join-room', (data) => socketHandlers.handleJoinRoom(socket, data));
+    socket.on('game-action', (data) => socketHandlers.handleGameAction(socket, data));
+    socket.on('ping', () => socketHandlers.handlePing(socket));
+    socket.on('disconnect', () => socketHandlers.handleDisconnect(socket));
+});
+
+// 定期清理过期会话
+setInterval(() => {
+    userSessionManager.cleanupSessions();
+}, 60 * 60 * 1000); // 每小时清理一次
+
+export { app, server }; 
