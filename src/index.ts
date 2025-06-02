@@ -135,11 +135,11 @@ function askInput(): Promise<boolean> {
                 if (positions.length === 0) {
                     console.log("请输入有效的数字");
                 } else {
-                    // 执行姓名判定逻辑
-                    if (ruleEngine.canApply(gameState, gameState.currentPlayerIndex, "judgment", null)) {
-                        ruleEngine.apply(gameState, gameState.currentPlayerIndex, "judgment", null);
-                        if (ruleEngine.canApply(gameState, gameState.currentPlayerIndex, "calculate_score", {type: "judgment"})) {
-                            ruleEngine.apply(gameState, gameState.currentPlayerIndex, "calculate_score", {type: "judgment"});
+                    // 根据手牌进行判定，然后计算得分并显示
+                    if (ruleEngine.canApply(gameState, gameState.currentPlayerIndex, "judgment", {isLog: true})) {
+                        ruleEngine.apply(gameState, gameState.currentPlayerIndex, "judgment", {isLog: true});
+                        if (ruleEngine.canApply(gameState, gameState.currentPlayerIndex, "calculate_score", {type: "judgment", isLog: true})) {
+                            ruleEngine.apply(gameState, gameState.currentPlayerIndex, "calculate_score", {type: "judgment", isLog: true});
                         }
                         showHand();
                     } else {
@@ -147,11 +147,17 @@ function askInput(): Promise<boolean> {
                     }
                 }
             } else if (input.startsWith("结算")) {
-                if (ruleEngine.canApply(gameState, gameState.currentPlayerIndex, "calculate_score", {type: "player_finish"})) {
-                    ruleEngine.apply(gameState, gameState.currentPlayerIndex, "calculate_score", {type: "player_finish"});
-                    turnEnd = true;
+                // 根据手牌进行判定，然后结算最终得分，结束回合终止自己对局
+                if (ruleEngine.canApply(gameState, gameState.currentPlayerIndex, "judgment", {isLog: true})) {
+                    ruleEngine.apply(gameState, gameState.currentPlayerIndex, "judgment", {isLog: true});
+                    if (ruleEngine.canApply(gameState, gameState.currentPlayerIndex, "calculate_score", {type: "player_finish", isLog: true})) {
+                        ruleEngine.apply(gameState, gameState.currentPlayerIndex, "calculate_score", {type: "player_finish", isLog: true});
+                        turnEnd = true;
+                    } else {
+                        console.log("当前无法执行结算");
+                    }
                 } else {
-                    console.log("当前无法执行结算");
+                    console.log("当前无法执行判定");
                 }
             } else if (input.startsWith("打")) {
                 const tileIndex = input.slice(1).trim();
@@ -198,10 +204,17 @@ async function gameLoop() {
         await askInput();
     }
     
-    console.log("游戏结束");
+    console.log("对局结束");
+    console.log("--------------------------------");
+
     for(let index = 0; index < gameState.players.length; index++){
-        if (ruleEngine.canApply(gameState, index, "calculate_score", {type: "game_finish"})) {
-            ruleEngine.apply(gameState, index, "calculate_score", {type: "game_finish"});
+        // 对每个玩家执行判定
+        if (ruleEngine.canApply(gameState, index, "judgment", {isLog: false})) {
+            ruleEngine.apply(gameState, index, "judgment", {isLog: false});
+        }
+        // 计算每个玩家得分
+        if (ruleEngine.canApply(gameState, index, "calculate_score", {type: "game_finish", isLog: true})) {
+            ruleEngine.apply(gameState, index, "calculate_score", {type: "game_finish", isLog: true});
         }
     }
     if(gameState.players.length > 1){
@@ -215,9 +228,17 @@ async function gameLoop() {
         }
         console.log(`${winner}获得胜利，得分：${maxScore}`);
     }
+    
+    console.log("游戏结束");
+    console.log("--------------------------------");
+
     rl.close();
     process.exit(0);
 }
+
+console.log("游戏开始");
+console.log("--------------------------------");
+console.log("对局开始");
 
 // 启动游戏
 gameLoop().catch(console.error);

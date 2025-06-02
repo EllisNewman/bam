@@ -261,20 +261,21 @@ export const JudgmentRule: Rule = (() => {
 
         apply(gameState: GameState, currentPlayerIndex: number, action: string, params?: any): void {
             if (action !== "judgment") return;
+            const isLog = params?.isLog;
             
             const player = gameState.players[currentPlayerIndex];
             const judgmentResult = executeNameJudgment(player.hand);
             
             if (judgmentResult.matches.length > 0) {
-                console.log("找到的学生姓名：");
+                if(isLog) console.log("找到的学生姓名：");
                 judgmentResult.matches.forEach((match, index) => {
-                    console.log(`${index + 1}. ${match.name} (索引 ${match.startIndex}-${match.endIndex})`);
+                    if(isLog) console.log(`${index + 1}. ${match.name} (索引 ${match.startIndex}-${match.endIndex})`);
                 });
                 player.combination = [];
                 player.combination.push(...judgmentResult.matches);
-                console.log(`总共找到 ${judgmentResult.matches.length} 个姓名`);
+                if(isLog) console.log(`总共找到 ${judgmentResult.matches.length} 个姓名`);
             } else {
-                console.log("未找到任何学生姓名");
+                if(isLog) console.log("未找到任何学生姓名");
             }
         }
     };

@@ -13,15 +13,12 @@ export class ScoreCalculationRule implements Rule {
     
     canApply(gameState: GameState, playerIndex: number, action: string, params?: any): boolean {
         if(action !== 'calculate_score') return false;
-        if(gameState.players[playerIndex].combination?.length == 0 && params?.type == "judgment"){
-            console.log("你还没有进行判定。先执行判定以计算得分");
-            return false;
-        }
         return true;
     }
 
     apply(gameState: GameState, playerIndex: number, action: string, params?: any): void {
         if (action !== 'calculate_score') return;
+        const isLog = params?.isLog;
 
         const player = gameState.players[playerIndex];
         let totalScore = 0;
@@ -34,14 +31,18 @@ export class ScoreCalculationRule implements Rule {
         // 计算额外奖励分数
         totalScore += this.scoringRule.getBonusScore(player.combination);
 
-        if(params.last){
-            // 更新玩家分数
-            if (!player.score) player.score = 0;
+        if(params?.type == "judgment"){
+            // 判定操作，只展示当前得分
+            if(isLog) console.log(`${player.name}目前的得分：${totalScore}`);  
+        } else if(params?.type == "player_finish"){   
+            // 结算操作，计算最终分数，结束回合并结束自己对局
             player.score = totalScore;
-            console.log(`${player.name}进行结算。得分：${player.score}`);
-            player.isFinished = true;
-        } else {
-            console.log(`${player.name}目前的得分：${totalScore}`);            
+            if(isLog) console.log(`${player.name}进行结算。得分：${player.score}`);
+            player.isFinished = true;       
+        } else if(params?.type == "game_finish"){
+            // 游戏结束操作，展示所有玩家结算的最终分数
+            player.score = totalScore;
+            if(isLog) console.log(`${player.name}的最终得分：${totalScore}`); 
         }
     }
 } 
