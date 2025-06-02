@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>房间列表 - ブルアカまーじゃん！</title>
+    <link rel="stylesheet" href="/styles/rooms.css">
+</head>
+<body>
+    <div class="rooms-container">
+        <!-- 页面头部 -->
+        <div class="rooms-header">
+            <button class="back-button" onclick="goBack()">← 返回主页</button>
+            <h1>游戏房间</h1>
+            <button class="refresh-button" onclick="refreshRooms()">🔄 刷新</button>
+        </div>
+
+        <!-- 创建房间区域 -->
+        <div class="create-room-section">
+            <h3>创建新房间</h3>
+            <div class="create-room-form">
+                <input type="text" id="room-name" placeholder="房间名称" maxlength="20">
+                <select id="room-max-players">
+                    <option value="2">2人房间</option>
+                    <option value="3">3人房间</option>
+                    <option value="4" selected>4人房间</option>
+                </select>
+                <button id="create-room-btn" onclick="createRoom()">创建房间</button>
+            </div>
+        </div>
+
+        <!-- 房间列表 -->
+        <div class="rooms-list-section">
+            <h3>现有房间</h3>
+            <div class="rooms-filter">
+                <button class="filter-btn active" data-filter="all">全部</button>
+                <button class="filter-btn" data-filter="waiting">等待中</button>
+                <button class="filter-btn" data-filter="playing">游戏中</button>
+            </div>
+            
+            <div id="rooms-list" class="rooms-list">
+                <!-- 房间卡片将动态插入此处 -->
+                <div class="loading">正在加载房间列表...</div>
+            </div>
+        </div>
+
+        <!-- 连接状态 -->
+        <div class="connection-status">
+            <span id="connection-indicator" class="status-indicator connecting">连接中...</span>
+        </div>
+    </div>
+
+    <!-- 加入房间确认弹窗 -->
+    <div id="join-room-modal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <h3>加入房间</h3>
+            <p id="join-room-info"></p>
+            <div class="modal-actions">
+                <button onclick="confirmJoinRoom()" class="join-btn">确认加入</button>
+                <button onclick="closeJoinModal()" class="cancel-btn">取消</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="/scripts/rooms.js"></script>
+</body>
+</html> 

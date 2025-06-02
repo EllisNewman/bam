@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>游戏中 - ブルアカまーじゃん！</title>
+    <link rel="stylesheet" href="/styles/game.css">
+</head>
+<body>
+    <div id="game-container">
+        <!-- 游戏头部信息 -->
+        <div class="game-header">
+            <button class="leave-game-btn" onclick="leaveGame()">退出游戏</button>
+            <div class="room-info">
+                <span id="room-name">房间名称</span>
+                <span id="room-id">ID: ####</span>
+            </div>
+            <div class="game-status-info">
+                <span id="current-round">回合：1</span>
+                <span id="deck-count">牌堆：30张</span>
+            </div>
+        </div>
+
+        <div class="game-main">
+            <!-- 左侧玩家列表 -->
+            <div class="players-sidebar">
+                <h3>玩家列表</h3>
+                <div id="players-list" class="players-list">
+                    <!-- 玩家卡片将动态插入此处 -->
+                </div>
+                
+                <!-- 游戏状态 -->
+                <div class="game-state">
+                    <h4>游戏状态</h4>
+                    <p id="current-player-turn">等待游戏开始...</p>
+                    <p id="game-phase">准备阶段</p>
+                </div>
+            </div>
+
+            <!-- 中央游戏区域 -->
+            <div class="game-board">
+                <!-- 游戏状态栏 -->
+                <div id="game-status">
+                    <div class="player-info">
+                        <span id="my-score">我的得分：0</span>
+                        <span id="my-hand-count">手牌：0张</span>
+                    </div>
+                </div>
+
+                <!-- 中央游戏板 -->
+                <div id="game-board-center">
+                    <div id="played-cards" class="card-area">
+                        <h4>已出牌</h4>
+                        <div class="cards-container"></div>
+                    </div>
+                    <div id="deck-area" class="card-area">
+                        <div class="deck-pile">牌堆</div>
+                    </div>
+                </div>
+
+                <!-- 手牌区域 -->
+                <div id="hand-area">
+                    <h4>我的手牌</h4>
+                    <div id="hand-cards" class="cards-container"></div>
+                </div>
+
+                <!-- 操作面板 -->
+                <div id="action-panel">
+                    <button id="play-card" disabled>出牌</button>
+                    <button id="change-card" disabled>变牌</button>
+                    <button id="swap-cards" disabled>交换</button>
+                    <button id="judgment">判定</button>
+                    <button id="settle">结算</button>
+                    <button id="start-game" style="display: none;">开始游戏</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 消息区域 -->
+        <div id="message-area">
+            <h4>游戏消息</h4>
+            <div id="messages"></div>
+        </div>
+    </div>
+
+    <!-- 游戏结果弹窗 -->
+    <div id="game-result-modal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <h3>游戏结束</h3>
+            <div id="final-scores"></div>
+            <div class="modal-actions">
+                <button onclick="playAgain()" class="play-again-btn">再来一局</button>
+                <button onclick="backToRooms()" class="back-rooms-btn">返回房间列表</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="/scripts/game.js"></script>
+</body>
+</html> 

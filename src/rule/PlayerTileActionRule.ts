@@ -1,7 +1,7 @@
 import { Rule } from "./Rule";
 import { GameState } from "../GameState";
 import { Player } from "../Player";
-import { studentNameMap, Student } from "../index";
+import { studentNameMap, Student } from "../data/students";
 import { Tile } from "../Tile";
 
 export const PlayTileRule: Rule = {

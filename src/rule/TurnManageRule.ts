@@ -23,7 +23,12 @@ export const NextTurnRule: Rule = {
         if (action !== "next_turn") return;
         //移动至下一个玩家
         const playerCnt: number = gameState.players.length;
-        gameState.currentPlayerIndex = gameState.currentPlayerIndex == playerCnt - 1 ? 0 : gameState.currentPlayerIndex + 1;
+        if(gameState.currentPlayerIndex == playerCnt - 1){
+            gameState.currentPlayerIndex = 0;
+            gameState.round++;
+        }else{
+            gameState.currentPlayerIndex = gameState.currentPlayerIndex + 1;
+        }
         if(gameState.getCurrentPlayer().isFinished) {
             this.apply(gameState, gameState.currentPlayerIndex, "next_turn", null);
         }

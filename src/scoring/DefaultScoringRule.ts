@@ -1,5 +1,5 @@
 import { ScoringRule } from './ScoringRule';
-import { studentNameMap } from '../index';
+import { studentNameMap } from '../data/students';
 import { Tile } from '../Tile';
 
 export const DefaultScoringRule: ScoringRule = {

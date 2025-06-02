@@ -9,25 +9,7 @@ import * as TurnManageRule from "./rule/TurnManageRule";
 import { ScoreCalculationRule } from "./rule/ScoreCalculationRule";
 import { DefaultScoringRule } from "./scoring/DefaultScoringRule";
 import { exit } from "process";
-import * as fs from 'fs';
-import * as path from 'path';
-
-// 加载学生数据
-export interface Student {
-    id: number;
-    name: string;
-    school: string;
-}
-
-export const studentsData: Student[] = JSON.parse(
-    fs.readFileSync(path.join(__dirname, '../resources/students.json'), 'utf-8')
-);
-
-// 创建一个Map用于快速查找学生数据
-export const studentNameMap = new Map<string, Student>();
-studentsData.forEach(student => {
-    studentNameMap.set(student.name, student);
-});
+import { studentsData, studentNameMap } from './data/students';
 
 const deckFactory = new KatakanaDeck({
     "ミ": 3,
@@ -68,7 +50,6 @@ const player = new Player("你", true);
 var deck = deckFactory.createDeck();
 
 deck = deck.splice(0, 40); // TODO: delete this line
-
 
 const playerBot = new Player("电脑", true);
 
@@ -153,17 +134,21 @@ function askInput(): Promise<boolean> {
                     }
                 }
             } else if (input.startsWith("结算")) {
-                // 根据手牌进行判定，然后结算最终得分，结束回合终止自己对局
-                if (ruleEngine.canApply(gameState, gameState.currentPlayerIndex, "judgment", {isLog: true})) {
-                    ruleEngine.apply(gameState, gameState.currentPlayerIndex, "judgment", {isLog: true});
-                    if (ruleEngine.canApply(gameState, gameState.currentPlayerIndex, "calculate_score", {type: "player_finish", isLog: true})) {
-                        ruleEngine.apply(gameState, gameState.currentPlayerIndex, "calculate_score", {type: "player_finish", isLog: true});
-                        turnEnd = true;
-                    } else {
-                        console.log("当前无法执行结算");
-                    }
+                if(gameState.roundReadyForCalc && gameState.round < gameState.roundReadyForCalc){ 
+                    console.log(`未到达第${gameState.roundReadyForCalc}轮，不能结算。当前为第${gameState.round}轮`);
                 } else {
-                    console.log("当前无法执行判定");
+                    // 根据手牌进行判定，然后结算最终得分，结束回合终止自己对局
+                    if (ruleEngine.canApply(gameState, gameState.currentPlayerIndex, "judgment", {isLog: true})) {
+                        ruleEngine.apply(gameState, gameState.currentPlayerIndex, "judgment", {isLog: true});
+                        if (ruleEngine.canApply(gameState, gameState.currentPlayerIndex, "calculate_score", {type: "player_finish", isLog: true})) {
+                            ruleEngine.apply(gameState, gameState.currentPlayerIndex, "calculate_score", {type: "player_finish", isLog: true});
+                            turnEnd = true;
+                        } else {
+                            console.log("当前无法执行结算");
+                        }
+                    } else {
+                        console.log("当前无法执行判定");
+                    }
                 }
             } else if (input.startsWith("打")) {
                 const tileIndex = input.slice(1).trim();
@@ -196,7 +181,7 @@ function askInput(): Promise<boolean> {
 
 // 异步游戏循环
 async function gameLoop() {
-    while(ruleEngine.canApply(gameState, 0, "next_turn", null)){
+    while(gameState.isNotFinished){
 
         // 摸牌阶段
         if(ruleEngine.canApply(gameState, gameState.currentPlayerIndex, "draw", null)){
@@ -209,9 +194,13 @@ async function gameLoop() {
             await askInput();
         }
         
-    console.log("回合结束");
-    console.log("--------------------------------");
-        ruleEngine.apply(gameState, 0, "next_turn", null);
+        console.log("回合结束");
+        console.log("--------------------------------");
+        if(ruleEngine.canApply(gameState, 0, "next_turn", null)){
+            ruleEngine.apply(gameState, gameState.currentPlayerIndex, "next_turn", null);
+        } else {
+            gameState.isNotFinished = false;
+        }
     }
     
     console.log("游戏结束");
