@@ -7,24 +7,40 @@ let selectedRoomId = null;
 
 // 页面加载完成后初始化
 document.addEventListener('DOMContentLoaded', function() {
-    initializeSocket();
+    initializeSession();
     setupEventListeners();
     setupFilterButtons();
 });
 
-// 初始化Socket连接
-function initializeSocket() {
-    socket = io();
-    
-    socket.on('connect', () => {
-        console.log('连接到服务器');
+// 初始化会话和Socket连接
+async function initializeSession() {
+    try {
+        updateConnectionStatus('connecting');
+        socket = await sessionManager.getSocket();
+        setupSocketListeners();
         updateConnectionStatus('connected');
         requestRoomsList();
-    });
-    
+        
+        // 显示用户信息
+        updateUserInfo();
+    } catch (error) {
+        console.error('初始化会话失败:', error);
+        updateConnectionStatus('disconnected');
+        alert('连接服务器失败，请刷新页面重试');
+    }
+}
+
+// 设置Socket事件监听器
+function setupSocketListeners() {
     socket.on('disconnect', () => {
         console.log('与服务器断开连接');
         updateConnectionStatus('disconnected');
+    });
+    
+    socket.on('reconnect', () => {
+        console.log('重新连接到服务器');
+        updateConnectionStatus('connected');
+        requestRoomsList();
     });
     
     socket.on('rooms-list', (rooms) => {
@@ -49,13 +65,32 @@ function initializeSocket() {
         alert(`加入房间失败: ${data.reason}`);
         closeJoinModal();
     });
+
+    socket.on('error', (data) => {
+        alert(`错误: ${data.message}`);
+    });
+}
+
+// 更新用户信息显示
+function updateUserInfo() {
+    const userInfo = sessionManager.getUserInfo();
+    const usernameElement = document.getElementById('current-username');
+    if (usernameElement) {
+        usernameElement.textContent = userInfo.username || '未设置用户名';
+    }
+    console.log('当前用户:', userInfo);
+    
+    // 设置用户名更新回调
+    sessionManager.onUsernameUpdated = (newUsername) => {
+        if (usernameElement) {
+            usernameElement.textContent = newUsername;
+        }
+        closeUsernameModal();
+    };
 }
 
 // 设置事件监听器
 function setupEventListeners() {
-    // 创建房间按钮
-    //document.getElementById('create-room-btn').addEventListener('click', createRoom);
-    
     // 回车键创建房间
     document.getElementById('room-name').addEventListener('keypress', function(e) {
         if (e.key === 'Enter') {
@@ -65,6 +100,16 @@ function setupEventListeners() {
     
     // 过滤器按钮
     setupFilterButtons();
+    
+    // 用户名输入框回车键支持
+    const usernameInput = document.getElementById('new-username');
+    if (usernameInput) {
+        usernameInput.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                updateUsername();
+            }
+        });
+    }
 }
 
 // 设置过滤器按钮
@@ -87,11 +132,13 @@ function setupFilterButtons() {
 
 // 请求房间列表
 function requestRoomsList() {
-    socket.emit('get-rooms-list');
+    if (socket && socket.connected) {
+        socket.emit('get-rooms-list');
+    }
 }
 
 // 创建房间
-function createRoom() {
+async function createRoom() {
     const roomName = document.getElementById('room-name').value.trim();
     const maxPlayers = parseInt(document.getElementById('room-max-players').value);
     
@@ -105,11 +152,16 @@ function createRoom() {
         return;
     }
     
-    console.log('创建房间:', { roomName, maxPlayers });
-    socket.emit('create-room', { name: roomName, maxPlayers: maxPlayers });
-    
-    // 清空输入框
-    //document.getElementById('room-name').value = '';
+    try {
+        console.log('创建房间:', { roomName, maxPlayers });
+        socket.emit('create-room', { name: roomName, maxPlayers: maxPlayers });
+        
+        // 清空输入框
+        document.getElementById('room-name').value = '';
+    } catch (error) {
+        console.error('创建房间失败:', error);
+        alert('创建房间失败，请重试');
+    }
 }
 
 // 显示房间列表
@@ -187,7 +239,7 @@ function showJoinModal(roomId, roomName, players, maxPlayers, status) {
 
 // 确认加入房间
 function confirmJoinRoom() {
-    if (selectedRoomId) {
+    if (selectedRoomId && socket) {
         console.log('加入房间:', selectedRoomId);
         socket.emit('join-room', { gameId: selectedRoomId });
     }
@@ -281,15 +333,23 @@ document.addEventListener('keydown', function(event) {
     // ESC键关闭弹窗
     if (event.key === 'Escape') {
         closeJoinModal();
+        closeUsernameModal();
     }
     // F5键刷新房间列表
     else if (event.key === 'F5') {
         event.preventDefault();
         refreshRooms();
     }
-    // Enter键在弹窗中确认加入
-    else if (event.key === 'Enter' && selectedRoomId) {
-        confirmJoinRoom();
+    // Enter键处理
+    else if (event.key === 'Enter') {
+        // 如果用户名编辑弹窗打开
+        if (document.getElementById('username-modal').style.display === 'flex') {
+            updateUsername();
+        }
+        // 如果加入房间弹窗打开
+        else if (selectedRoomId) {
+            confirmJoinRoom();
+        }
     }
 });
 
@@ -298,4 +358,43 @@ setInterval(() => {
     if (socket && socket.connected) {
         requestRoomsList();
     }
-}, 10000); // 每10秒刷新一次 
+}, 10000); // 每10秒刷新一次
+
+// 显示用户名编辑弹窗
+function showUsernameModal() {
+    const modal = document.getElementById('username-modal');
+    const input = document.getElementById('new-username');
+    const userInfo = sessionManager.getUserInfo();
+    
+    input.value = userInfo.username || '';
+    modal.style.display = 'flex';
+    input.focus();
+}
+
+// 关闭用户名编辑弹窗
+function closeUsernameModal() {
+    document.getElementById('username-modal').style.display = 'none';
+}
+
+// 更新用户名
+async function updateUsername() {
+    const newUsername = document.getElementById('new-username').value.trim();
+    
+    if (!newUsername) {
+        alert('用户名不能为空');
+        return;
+    }
+    
+    if (newUsername.length > 20) {
+        alert('用户名不能超过20个字符');
+        return;
+    }
+    
+    try {
+        await sessionManager.updateUsername(newUsername);
+        // 成功回调会在sessionManager中处理
+    } catch (error) {
+        console.error('更新用户名失败:', error);
+        alert(error.message || '更新用户名失败，请重试');
+    }
+} 

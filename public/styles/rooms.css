@@ -36,6 +36,45 @@ body {
     font-size: 2rem;
 }
 
+/* 用户信息区域 */
+.user-info {
+    background: rgba(102, 126, 234, 0.1);
+    border-radius: 25px;
+    padding: 8px 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.9rem;
+    color: #333;
+    border: 1px solid rgba(102, 126, 234, 0.3);
+}
+
+.username {
+    font-weight: bold;
+    color: #667eea;
+    max-width: 120px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.edit-btn {
+    background: none;
+    border: none;
+    font-size: 0.9rem;
+    cursor: pointer;
+    padding: 4px;
+    border-radius: 50%;
+    transition: all 0.3s ease;
+    color: #666;
+}
+
+.edit-btn:hover {
+    background: rgba(102, 126, 234, 0.1);
+    color: #667eea;
+    transform: scale(1.1);
+}
+
 .back-button, .refresh-button {
     background: #667eea;
     color: white;
@@ -307,6 +346,22 @@ body {
     color: #666;
     margin-bottom: 25px;
     line-height: 1.5;
+}
+
+/* 用户名编辑弹窗的特殊样式 */
+.modal-content input {
+    width: 100%;
+    padding: 12px 15px;
+    border: 2px solid #e2e8f0;
+    border-radius: 8px;
+    font-size: 1rem;
+    margin-bottom: 20px;
+    outline: none;
+    transition: border-color 0.3s ease;
+}
+
+.modal-content input:focus {
+    border-color: #667eea;
 }
 
 .modal-actions {

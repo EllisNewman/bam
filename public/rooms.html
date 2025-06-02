@@ -12,6 +12,10 @@
         <div class="rooms-header">
             <button class="back-button" onclick="goBack()">← 返回主页</button>
             <h1>游戏房间</h1>
+            <div class="user-info">
+                <span id="current-username" class="username">加载中...</span>
+                <button id="edit-username-btn" class="edit-btn" onclick="showUsernameModal()">✏️</button>
+            </div>
             <button class="refresh-button" onclick="refreshRooms()">🔄 刷新</button>
         </div>
 
@@ -62,7 +66,20 @@
         </div>
     </div>
 
+    <!-- 编辑用户名弹窗 -->
+    <div id="username-modal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <h3>设置用户名</h3>
+            <input type="text" id="new-username" placeholder="输入新用户名" maxlength="20">
+            <div class="modal-actions">
+                <button onclick="updateUsername()" class="join-btn">确认</button>
+                <button onclick="closeUsernameModal()" class="cancel-btn">取消</button>
+            </div>
+        </div>
+    </div>
+
     <script src="/socket.io/socket.io.js"></script>
+    <script src="/scripts/session-manager.js"></script>
     <script src="/scripts/rooms.js"></script>
 </body>
 </html> 
