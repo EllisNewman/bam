@@ -8,7 +8,7 @@ export const ScoreCheckRule: Rule = {
     canApply(gameState: GameState, currentPlayerIndex: number, action: string, params?: any): boolean {
         //检查行为是否为score_check
         if (action !== "score_check") return false;
-        const player = gameState.players[currentPlayerIndex];
+        const player = gameState.getCurrentPlayer();
         return player.hand.length != 0;
     },
 
@@ -16,7 +16,7 @@ export const ScoreCheckRule: Rule = {
         //检查行为是否为score_check
         if (action !== "score_check") return;
         //检查玩家手牌是否为空
-        const player = gameState.players[currentPlayerIndex];
+        const player = gameState.getCurrentPlayer();
         
     }
 }

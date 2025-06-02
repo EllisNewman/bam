@@ -7,13 +7,15 @@ export class Player {
     MAX_HAND: number = 11;
     combination: Tile[];
     isFinished: boolean;
+    isControllable: boolean;
 
-    constructor(name: string) {
+    constructor(name: string, isControllable: boolean) {
         this.name = name;
         this.hand = [];
         this.score = 0;
         this.combination = [];
         this.isFinished = false;
+        this.isControllable = isControllable;
     }
 
     showHand(): string {

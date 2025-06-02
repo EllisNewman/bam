@@ -64,16 +64,22 @@ const rl = readline.createInterface({
 
 // 初始化玩家和牌堆
 const selfPlayerIndex = 0;
-const player = new Player("你");
+const player = new Player("你", true);
 var deck = deckFactory.createDeck();
 
-deck = deck.splice(0, 30); // TODO: delete this line
+deck = deck.splice(0, 40); // TODO: delete this line
 
-const gameState = new GameState([player], deck);
+
+const playerBot = new Player("电脑", true);
+
+const gameState = new GameState([player, playerBot], deck);
 
 // 从牌堆顶端拿出11张牌进行分发
-const tiles = deck.splice(0, 11);
+const tiles = deck.splice(0, 10);
 player.hand = tiles;
+
+const tiles2 = deck.splice(0, 10);
+playerBot.hand = tiles2;
 
 // 初始化规则引擎，注册自定义规则
 const ruleEngine = new RuleEngine();
@@ -86,7 +92,7 @@ ruleEngine.register(PlayerTileRules.JudgmentRule);
 ruleEngine.register(new ScoreCalculationRule(DefaultScoringRule));
 
 function showHand() {
-    console.log(`你的手牌：${player.showHand()}`);
+    console.log(`${gameState.getCurrentPlayer().name}的手牌：${gameState.getCurrentPlayer().showHand()}`);
 }
 
 function askInput(): Promise<boolean> {
@@ -191,21 +197,24 @@ function askInput(): Promise<boolean> {
 // 异步游戏循环
 async function gameLoop() {
     while(ruleEngine.canApply(gameState, 0, "next_turn", null)){
-        ruleEngine.apply(gameState, 0, "next_turn", null);
-        const player = gameState.players[gameState.currentPlayerIndex];
 
         // 摸牌阶段
-        if(ruleEngine.canApply(gameState, 0, "draw", null)){
-            ruleEngine.apply(gameState, 0, "draw", null);
+        if(ruleEngine.canApply(gameState, gameState.currentPlayerIndex, "draw", null)){
+            ruleEngine.apply(gameState, gameState.currentPlayerIndex, "draw", null);
         }
         
         // 行动阶段，显示手牌并等待玩家输入
-        showHand();
-        await askInput();
+        if(gameState.getCurrentPlayer().isControllable){
+            showHand();
+            await askInput();
+        }
+        
+    console.log("回合结束");
+    console.log("--------------------------------");
+        ruleEngine.apply(gameState, 0, "next_turn", null);
     }
     
-    console.log("对局结束");
-    console.log("--------------------------------");
+    console.log("游戏结束");
 
     for(let index = 0; index < gameState.players.length; index++){
         // 对每个玩家执行判定
@@ -229,7 +238,6 @@ async function gameLoop() {
         console.log(`${winner}获得胜利，得分：${maxScore}`);
     }
     
-    console.log("游戏结束");
     console.log("--------------------------------");
 
     rl.close();

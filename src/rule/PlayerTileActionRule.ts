@@ -86,7 +86,12 @@ export const DrawTileRule: Rule = {
         if (tile) {
             //添加至末尾
             player.hand = player.hand.concat(tile);
-            console.log(`${player.name}获得一张新牌：${tile.toString()}`);
+            console.log(`${player.name}的回合，抽牌：${tile.toString()}`);
+        }
+        if (gameState.deck.length <= 5 && gameState.deck.length > 0) {
+            console.log(`   ///   牌堆还剩下${gameState.deck.length}张牌……   ///   `);
+        } else if (gameState.deck.length === 0) {
+            console.log("   ///   牌堆已空……！   ///   ");
         }
     }
 };
@@ -249,21 +254,21 @@ export const JudgmentRule: Rule = (() => {
     return {
         name: "JudgmentRule",
 
-        canApply(gameState: GameState, currentPlayerIndex: number, action: string, params?: any): boolean {
+        canApply(gameState: GameState, index: number, action: string, params?: any): boolean {
             if (action !== "judgment") return false;
             
-            const player = gameState.players[currentPlayerIndex];
+            const player = gameState.players[index];
             // 检查玩家是否有手牌
             if (!player.hand || player.hand.length === 0) return false;
             
             return true;
         },
 
-        apply(gameState: GameState, currentPlayerIndex: number, action: string, params?: any): void {
+        apply(gameState: GameState, index: number, action: string, params?: any): void {
             if (action !== "judgment") return;
             const isLog = params?.isLog;
             
-            const player = gameState.players[currentPlayerIndex];
+            const player = gameState.players[index];
             const judgmentResult = executeNameJudgment(player.hand);
             
             if (judgmentResult.matches.length > 0) {
