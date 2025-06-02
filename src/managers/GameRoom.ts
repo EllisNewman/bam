@@ -9,6 +9,7 @@ export class GameRoom {
     public roomName: string;
     public maxPlayers: number;
     public createdAt: number;
+    public status: string;
     private players: Map<string, Player> = new Map(); // userId -> Player
     private userSockets: Map<string, Socket> = new Map(); // userId -> Socket
     private cleanupTimer: NodeJS.Timeout | null = null;
@@ -19,6 +20,7 @@ export class GameRoom {
         this.maxPlayers = maxPlayers;
         this.createdAt = Date.now();
         this.gameCore = new GameCore();
+        this.status = 'waiting';
     }
 
     // 设置清理回调
@@ -214,9 +216,14 @@ export class GameRoom {
             socket.emit('room-info', {
                 name: this.roomName,
                 id: this.gameId,
-                players: this.players.size,
+                players: this.getPlayerCount(),
                 maxPlayers: this.maxPlayers
             });
         }
+    }
+
+    // 获取玩家数量
+    getPlayerCount(): number {
+        return this.players.size;
     }
 } 

@@ -52,14 +52,13 @@ export class GameManager {
         const rooms: RoomInfo[] = [];
         
         this.games.forEach((game, gameId) => {
-            const playerCount = game.gameCore.gameState.players.length;
-            const status = playerCount >= game.maxPlayers ? 'full' : 
-                          game.gameCore.gameState.isNotFinished ? 'playing' : 'waiting';
+            const status = game.status == 'full' ? 'full' : 
+                            game.status == 'playing' ? 'playing' : 'waiting';
             
             rooms.push({
                 id: gameId,
                 name: game.roomName,
-                players: playerCount,
+                players: game.getPlayerCount(),
                 maxPlayers: game.maxPlayers,
                 status: status,
                 createdAt: game.createdAt
