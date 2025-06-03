@@ -5,84 +5,28 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ブルアカまーじゃん！</title>
     <link rel="stylesheet" href="/styles/main.css">
+    <link rel="stylesheet" href="/styles/rooms.css">
+    <link rel="stylesheet" href="/styles/game.css">
+    <!-- Vue 3 CDN -->
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <script src="/socket.io/socket.io.js"></script>
 </head>
 <body>
-    <div class="main-container">
-        <!-- 用户信息区域 -->
-        <div class="user-section">
-            <div class="user-info">
-                <span>欢迎，</span>
-                <span id="current-username" class="username">加载中...</span>
-                <button id="edit-username-btn" class="edit-btn" onclick="showUsernameModal()">✏️</button>
+    <div id="app">
+        <!-- Vue应用将在这里渲染 -->
+        <div v-if="isLoading" class="loading-screen">
+            <div class="loading-content">
+                <h2>ブルアカまーじゃん！</h2>
+                <p>加载中...</p>
             </div>
         </div>
-
-        <!-- 游戏标题 -->
-        <div class="game-header">
-            <h1 class="game-title">ブルアカまーじゃん！</h1>
-            <p class="game-subtitle">使用片假名麻将牌，拼出《蓝色档案》学生姓名的策略游戏</p>
-        </div>
-
-        <!-- 游戏模式选择 -->
-        <div class="game-modes">
-            <div class="mode-card single-player" onclick="startSinglePlayer()">
-                <div class="mode-icon">🎮</div>
-                <h3>单人游戏</h3>
-                <p>与AI对战，练习游戏技巧</p>
-                <button class="mode-button">开始游戏</button>
-            </div>
-
-            <div class="mode-card multiplayer" onclick="goToRooms()">
-                <div class="mode-icon">👥</div>
-                <h3>多人游戏</h3>
-                <p>与其他玩家在线对战</p>
-                <button class="mode-button">进入房间</button>
-            </div>
-        </div>
-
-        <!-- 游戏规则说明 -->
-        <div class="rules-section">
-            <h3>游戏规则</h3>
-            <div class="rules-content">
-                <div class="rule-item">
-                    <span class="rule-number">1</span>
-                    <span class="rule-text">使用片假名牌组成学生姓名</span>
-                </div>
-                <div class="rule-item">
-                    <span class="rule-number">2</span>
-                    <span class="rule-text">可以变换浊音/半浊音（如：カ→ガ→ガ）</span>
-                </div>
-                <div class="rule-item">
-                    <span class="rule-number">3</span>
-                    <span class="rule-text">同学校学生组合可获得额外分数</span>
-                </div>
-                <div class="rule-item">
-                    <span class="rule-number">4</span>
-                    <span class="rule-text">名字越长得分越高</span>
-                </div>
-            </div>
-        </div>
-
-        <!-- 页脚信息 -->
-        <div class="footer">
-            <p>基于《ブルーアーカイブ》角色的原创游戏</p>
-        </div>
+        
+        <!-- 路由视图 -->
+        <component :is="currentView" v-if="!isLoading"></component>
     </div>
 
-    <!-- 编辑用户名弹窗 -->
-    <div id="username-modal" class="modal" style="display: none;">
-        <div class="modal-content">
-            <h3>设置用户名</h3>
-            <input type="text" id="new-username" placeholder="输入新用户名" maxlength="20">
-            <div class="modal-actions">
-                <button onclick="updateUsername()" class="confirm-btn">确认</button>
-                <button onclick="closeUsernameModal()" class="cancel-btn">取消</button>
-            </div>
-        </div>
-    </div>
-
-    <script src="/socket.io/socket.io.js"></script>
-    <script src="/scripts/session-manager.js"></script>
-    <script src="/scripts/main.js"></script>
+    <!-- 应用脚本 -->
+    <script type="module" src="/app.js"></script>
 </body>
+</html> 
 </html> 

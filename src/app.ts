@@ -28,11 +28,30 @@ const userSessionManager = new UserSessionManager();
 const gameManager = new GameManager(userSessionManager);
 const socketHandlers = new SocketHandlers(userSessionManager, gameManager);
 
-// HTTP路由
-app.get('/', HttpHandlers.getIndex);
-app.get('/rooms.html', HttpHandlers.getRoomsPage);
-app.get('/game.html', HttpHandlers.getGamePage);
+// API路由（保持原有的API接口）
 app.get('/health', HttpHandlers.getHealth);
+
+// SPA路由配置 - 所有页面路由都返回index.html
+// 这样Vue Router可以接管客户端路由
+app.get('/', HttpHandlers.getIndex);
+app.get('/rooms', HttpHandlers.getIndex);    // Vue将处理 /rooms 路由
+app.get('/game', HttpHandlers.getIndex);     // Vue将处理 /game 路由
+
+// 兼容性路由（重定向到SPA路由）
+app.get('/rooms.html', (req, res) => {
+    res.redirect('/rooms');
+});
+app.get('/game.html', (req, res) => {
+    const roomId = req.query.roomId;
+    if (roomId) {
+        res.redirect(`/game?roomId=${roomId}`);
+    } else {
+        res.redirect('/game');
+    }
+});
+
+// 捕获所有其他路由，返回SPA主页面（Vue Router将处理）
+app.get('*', HttpHandlers.getIndex);
 
 // Socket.io连接处理
 io.on('connection', (socket: Socket) => {

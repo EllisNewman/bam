@@ -91,6 +91,17 @@ body {
     transform: translateY(-2px);
 }
 
+/* 在刷新按钮样式部分添加旋转动画 */
+.refresh-button.spinning {
+    transform: rotate(360deg);
+    transition: transform 0.5s ease;
+}
+
+.refresh-button:not(.spinning) {
+    transform: rotate(0deg);
+    transition: transform 0.3s ease;
+}
+
 /* 创建房间区域 */
 .create-room-section {
     background: rgba(255, 255, 255, 0.9);
