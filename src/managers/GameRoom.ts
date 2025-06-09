@@ -15,7 +15,7 @@ export class GameRoom {
     private cleanupTimer: NodeJS.Timeout | null = null;
     private onCleanup?: () => void; // 清理回调
 
-    constructor(public gameId: string, roomName: string = '新房间', maxPlayers: number = 4) {
+    constructor(public roomId: string, roomName: string = '新房间', maxPlayers: number = 4) {
         this.roomName = roomName;
         this.maxPlayers = maxPlayers;
         this.createdAt = Date.now();
@@ -97,7 +97,7 @@ export class GameRoom {
         
         this.cleanupTimer = setTimeout(() => {
             if (this.isEmpty()) {
-                console.log(`房间 ${this.gameId} 因为空闲被清理`);
+                console.log(`房间 ${this.roomId} 因为空闲被清理`);
                 // 通知GameManager清理房间
                 if (this.onCleanup) {
                     this.onCleanup();
@@ -168,7 +168,8 @@ export class GameRoom {
                 handCount: player.hand?.length || 0,
                 isCurrentTurn: playerIndex === this.gameCore.gameState.currentPlayerIndex,
                 isSelf: userId === requestingUserId,
-                isOnline: this.userSockets.has(userId)
+                isOnline: this.userSockets.has(userId),
+                roomReadyStatus: player.roomReadyStatus
             };
         });
     }
@@ -233,7 +234,7 @@ export class GameRoom {
         if (socket) {
             socket.emit('room-info', {
                 name: this.roomName,
-                id: this.gameId,
+                id: this.roomId,
                 players: this.players,
                 playersCnt: this.getPlayerCount(),
                 maxPlayers: this.maxPlayers

@@ -161,7 +161,7 @@ http://localhost:3000
 
 ```javascript
 // 客户端发送
-socket.emit('join-game', { gameId });          // 加入游戏
+socket.emit('join-game', { roomId });          // 加入游戏
 socket.emit('player-ready', { ready: true });  // 玩家准备
 socket.emit('start-game');                      // 开始游戏
 socket.emit('start-single-player');            // 开始单人游戏

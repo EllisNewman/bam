@@ -68,6 +68,7 @@ io.on('connection', (socket: Socket) => {
     socket.on('disconnect', () => socketHandlers.handleDisconnect(socket));
     socket.on('join-game', (data) => socketHandlers.handleJoinGame(socket, data));
     socket.on('player-ready', (data) => socketHandlers.handlePlayerReadyStatus(socket, data));
+    socket.on('start-game', (data) => socketHandlers.handleGameStart(socket, data));
 });
 
 // 定期清理过期会话

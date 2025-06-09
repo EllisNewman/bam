@@ -42,7 +42,7 @@ async function initializeSession() {
 // 初始化Socket连接
 function initializeSocket() {
     
-    socket.emit('join-game', { gameId: currentRoomId });
+    socket.emit('join-game', { roomId: currentRoomId });
     
     socket.on('disconnect', () => {
         console.log('与服务器断开连接');

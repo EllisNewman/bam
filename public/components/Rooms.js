@@ -237,16 +237,16 @@ export default {
                 console.log('房间创建成功:', data);
                 // 跳转到游戏界面
                 this.$root.currentView = 'Game';
-                this.$root.gameRoomId = data.gameId;
-                history.pushState(null, '', `/game?roomId=${data.gameId}`);
+                this.$root.gameRoomId = data.roomId;
+                history.pushState(null, '', `/game?roomId=${data.roomId}`);
             });
             
             socket.on('room-joined', (data) => {
                 console.log('成功加入房间:', data);
                 // 跳转到游戏界面
                 this.$root.currentView = 'Game';
-                this.$root.gameRoomId = data.gameId;
-                history.pushState(null, '', `/game?roomId=${data.gameId}`);
+                this.$root.gameRoomId = data.roomId;
+                history.pushState(null, '', `/game?roomId=${data.roomId}`);
             });
             
             socket.on('join-failed', (data) => {
@@ -329,7 +329,7 @@ export default {
                 try {
                     const socket = await this.$root.socketManager.getSocket();
                     console.log('加入房间:', this.selectedRoom.id);
-                    socket.emit('join-room', { gameId: this.selectedRoom.id });
+                    socket.emit('join-room', { roomId: this.selectedRoom.id });
                 } catch (error) {
                     console.error('加入房间失败:', error);
                     alert('加入房间失败，请重试');

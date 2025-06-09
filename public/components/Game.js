@@ -319,7 +319,7 @@ export default {
                 this.setupSocketListeners(socket);
                 
                 // 使用传入的roomId参数而不是计算属性
-                socket.emit('join-game', { gameId: roomId });
+                socket.emit('join-game', { roomId: roomId });
                 this.addMessage('正在连接游戏房间...', 'info');
             } catch (error) {
                 console.error('初始化Socket失败:', error);

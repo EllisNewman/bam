@@ -52,13 +52,13 @@ function setupSocketListeners() {
     socket.on('room-created', (data) => {
         console.log('房间创建成功:', data);
         // 直接进入游戏界面
-        window.location.href = `/game.html?roomId=${data.gameId}`;
+        window.location.href = `/game.html?roomId=${data.roomId}`;
     });
     
     socket.on('room-joined', (data) => {
         console.log('成功加入房间:', data);
         // 直接进入游戏界面
-        window.location.href = `/game.html?roomId=${data.gameId}`;
+        window.location.href = `/game.html?roomId=${data.roomId}`;
     });
     
     socket.on('join-failed', (data) => {
@@ -241,7 +241,7 @@ function showJoinModal(roomId, roomName, players, maxPlayers, status) {
 function confirmJoinRoom() {
     if (selectedRoomId && socket) {
         console.log('加入房间:', selectedRoomId);
-        socket.emit('join-room', { gameId: selectedRoomId });
+        socket.emit('join-room', { roomId: selectedRoomId });
     }
 }
 

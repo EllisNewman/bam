@@ -47,6 +47,7 @@ export interface PlayerInfo {
     isCurrentTurn: boolean;
     isSelf: boolean;
     isOnline: boolean;
+    roomReadyStatus: boolean;
 }
 
 // Socket事件数据类型
@@ -54,8 +55,7 @@ export interface SocketEventData {
     authenticate: { userId?: string; username?: string };
     updateUsername: { username: string };
     createRoom: { name: string; maxPlayers: number };
-    joinRoom: { gameId: string };
+    roomAction: { roomId: string; params: any };
     gameAction: { action: string; params: any };
-    joinGame: { gameId: string };
     playerReady: { ready: boolean };
 }

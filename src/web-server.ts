@@ -129,27 +129,27 @@ class GameManager {
     private games: Map<string, GameInstance> = new Map();
 
     createGame(userId: string, roomName: string = '新房间', maxPlayers: number = 4): string {
-        const gameId = this.generateGameId();
-        const game = new GameInstance(gameId, roomName, maxPlayers);
-        this.games.set(gameId, game);
+        const roomId = this.generateRoomId();
+        const game = new GameInstance(roomId, roomName, maxPlayers);
+        this.games.set(roomId, game);
         
         // 添加玩家
         const session = userSessionManager.getSession(userId);
         const playerName = session ? session.username : "未知玩家";
         game.addPlayer(userId, playerName);
         
-        return gameId;
+        return roomId;
     }
 
-    getGame(gameId: string): GameInstance | undefined {
-        return this.games.get(gameId);
+    getGame(roomId: string): GameInstance | undefined {
+        return this.games.get(roomId);
     }
 
-    removeGame(gameId: string): void {
-        this.games.delete(gameId);
+    removeGame(roomId: string): void {
+        this.games.delete(roomId);
     }
 
-    private generateGameId(): string {
+    private generateRoomId(): string {
         return Math.random().toString(36).substr(2, 9);
     }
 
@@ -161,13 +161,13 @@ class GameManager {
     getRoomsList(): any[] {
         const rooms: any[] = [];
         
-        this.games.forEach((game, gameId) => {
+        this.games.forEach((game, roomId) => {
             const playerCount = game.gameState.players.length;
             const status = playerCount >= game.maxPlayers ? 'full' : 
                           game.gameState.isNotFinished ? 'playing' : 'waiting';
             
             rooms.push({
-                id: gameId,
+                id: roomId,
                 name: game.roomName,
                 players: playerCount,
                 maxPlayers: game.maxPlayers,
@@ -191,7 +191,7 @@ class GameInstance {
     private userSockets: Map<string, Socket> = new Map(); // userId -> Socket
     private cleanupTimer: NodeJS.Timeout | null = null;
 
-    constructor(public gameId: string, roomName: string = '新房间', maxPlayers: number = 4) {
+    constructor(public roomId: string, roomName: string = '新房间', maxPlayers: number = 4) {
         this.roomName = roomName;
         this.maxPlayers = maxPlayers;
         this.createdAt = Date.now();
@@ -296,8 +296,8 @@ class GameInstance {
         // 设置延迟清理（10秒后如果房间仍然为空则清理）
         this.cleanupTimer = setTimeout(() => {
             if (this.isEmpty()) {
-                console.log(`房间 ${this.gameId} 因为空闲被清理`);
-                gameManager.removeGame(this.gameId);
+                console.log(`房间 ${this.roomId} 因为空闲被清理`);
+                gameManager.removeGame(this.roomId);
             }
         }, 10000); // 10秒延迟
     }
@@ -474,7 +474,7 @@ class GameInstance {
         if (socket) {
             socket.emit('room-info', {
                 name: this.roomName,
-                id: this.gameId,
+                id: this.roomId,
                 players: this.players,
                 currentPlayersCnt: this.players.size,
                 maxPlayers: this.maxPlayers
@@ -564,30 +564,30 @@ io.on('connection', (socket: Socket) => {
         }
 
         const { name, maxPlayers } = data;
-        const gameId = gameManager.createGame(userId, name, maxPlayers);
-        const game = gameManager.getGame(gameId);
-        console.log('创建房间:', { gameId, name, maxPlayers, userId });
+        const roomId = gameManager.createGame(userId, name, maxPlayers);
+        const game = gameManager.getGame(roomId);
+        console.log('创建房间:', { roomId, name, maxPlayers, userId });
         
         if (game) {
             game.addSocket(userId, socket);
-            socket.join(gameId);
-            socket.emit('room-created', { gameId });
+            socket.join(roomId);
+            socket.emit('room-created', { roomId });
             game.sendRoomInfo(userId);
             game.broadcastGameState();
         }
     });
 
     // 加入房间
-    socket.on('join-room', (data: { gameId: string }) => {
+    socket.on('join-room', (data: { roomId: string }) => {
         const userId = userSessionManager.getUserBySocket(socket.id);
         if (!userId) {
             socket.emit('join-failed', { reason: '用户未认证' });
             return;
         }
 
-        const { gameId } = data;
-        const game = gameManager.getGame(gameId);
-        console.log(`用户${userId}加入房间:${gameId}`);
+        const { roomId } = data;
+        const game = gameManager.getGame(roomId);
+        console.log(`用户${userId}加入房间:${roomId}`);
         
         if (game) {
             game.cancelCleanup();
@@ -598,8 +598,8 @@ io.on('connection', (socket: Socket) => {
                 const reconnected = game.reconnectPlayer(userId, socket);
                 if (reconnected) {
                     game.addSocket(userId, socket);
-                    socket.join(gameId);
-                    socket.emit('room-joined', { gameId });
+                    socket.join(roomId);
+                    socket.emit('room-joined', { roomId });
                     game.sendRoomInfo(userId);
                     game.broadcastGameState();
                     game.broadcastMessage(`${userSessionManager.getSession(userId)?.username || '玩家'}重新连接`);
@@ -610,8 +610,8 @@ io.on('connection', (socket: Socket) => {
                 const success = game.addPlayer(userId, session?.username || '未知玩家');
                 if (success) {
                     game.addSocket(userId, socket);
-                    socket.join(gameId);
-                    socket.emit('room-joined', { gameId });
+                    socket.join(roomId);
+                    socket.emit('room-joined', { roomId });
                     game.sendRoomInfo(userId);
                     game.broadcastGameState();
                     game.broadcastMessage(`${session?.username || '新玩家'}加入游戏`);
