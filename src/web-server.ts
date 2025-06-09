@@ -475,7 +475,8 @@ class GameInstance {
             socket.emit('room-info', {
                 name: this.roomName,
                 id: this.gameId,
-                players: this.players.size,
+                players: this.players,
+                currentPlayersCnt: this.players.size,
                 maxPlayers: this.maxPlayers
             });
         }

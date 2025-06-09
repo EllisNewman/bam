@@ -49,12 +49,12 @@ export class SocketHandlers {
                 socket.emit('username-updated', { username: data.username });
                 
                 // 更新游戏中的玩家名称
-                Array.from(this.gameManager.getGames().values()).forEach(game => {
-                    if (game.hasUser(userId)) {
-                        const player = game.getPlayer(userId);
+                Array.from(this.gameManager.getRooms().values()).forEach(room => {
+                    if (room.hasUser(userId)) {
+                        const player = room.getPlayer(userId);
                         if (player) {
                             player.name = data.username;
-                            game.broadcastGameState();
+                            room.broadcastGameState();
                         }
                     }
                 });
@@ -77,18 +77,18 @@ export class SocketHandlers {
         }
 
         const { name, maxPlayers } = data;
-        const gameId = this.gameManager.createGame(userId, name, maxPlayers);
-        const game = this.gameManager.getGame(gameId);
+        const gameId = this.gameManager.createRoom(userId, name, maxPlayers);
+        const room = this.gameManager.getRoom(gameId);
         console.log('创建房间:', { gameId, name, maxPlayers, userId });
         
-        if (game) {
+        if (room) {
             const session = this.userSessionManager.getSession(userId);
-            game.addPlayer(userId, session?.username || '未知玩家');
-            game.addSocket(userId, socket);
+            room.addPlayer(userId, session?.username || '未知玩家');
+            room.addSocket(userId, socket);
             socket.join(gameId);
             socket.emit('room-created', { gameId });
-            game.sendRoomInfo(userId);
-            game.broadcastGameState();
+            room.sendRoomInfo(userId);
+            room.broadcastGameState();
         }
     }
 
@@ -101,35 +101,35 @@ export class SocketHandlers {
         }
 
         const { gameId } = data;
-        const game = this.gameManager.getGame(gameId);
+        const room = this.gameManager.getRoom(gameId);
         console.log(`用户${userId}加入房间:${gameId}`);
         
-        if (game) {
-            game.cancelCleanup();
+        if (room) {
+            room.cancelCleanup();
             
             // 检查用户是否已经在房间中
-            if (game.hasUser(userId)) {
+            if (room.hasUser(userId)) {
                 // 重新连接
-                const reconnected = game.reconnectPlayer(userId, socket);
+                const reconnected = room.reconnectPlayer(userId, socket);
                 if (reconnected) {
-                    game.addSocket(userId, socket);
+                    room.addSocket(userId, socket);
                     socket.join(gameId);
                     socket.emit('room-joined', { gameId });
-                    game.sendRoomInfo(userId);
-                    game.broadcastGameState();
-                    game.broadcastMessage(`${this.userSessionManager.getSession(userId)?.username || '玩家'}重新连接`);
+                    room.broadcastRoomState();
+                    room.broadcastGameState();
+                    room.broadcastMessage(`${this.userSessionManager.getSession(userId)?.username || '玩家'}重新连接`);
                 }
             } else {
                 // 作为新玩家加入
                 const session = this.userSessionManager.getSession(userId);
-                const success = game.addPlayer(userId, session?.username || '未知玩家');
+                const success = room.addPlayer(userId, session?.username || '未知玩家');
                 if (success) {
-                    game.addSocket(userId, socket);
+                    room.addSocket(userId, socket);
                     socket.join(gameId);
                     socket.emit('room-joined', { gameId });
-                    game.sendRoomInfo(userId);
-                    game.broadcastGameState();
-                    game.broadcastMessage(`${session?.username || '新玩家'}加入游戏`);
+                    room.broadcastRoomState();
+                    room.broadcastGameState();
+                    room.broadcastMessage(`${session?.username || '新玩家'}加入游戏`);
                 } else {
                     socket.emit('join-failed', { reason: '游戏房间已满' });
                 }
@@ -145,13 +145,13 @@ export class SocketHandlers {
         if (!userId) return;
 
         // 找到玩家所在的游戏
-        const game = Array.from(this.gameManager.getGames().values())
+        const room = Array.from(this.gameManager.getRooms().values())
             .find(g => g.hasUser(userId));
             
-        if (game) {
-            const success = game.handleAction(userId, data.action, data.params);
+        if (room) {
+            const success = room.handleAction(userId, data.action, data.params);
             if (success) {
-                game.broadcastGameState();
+                room.broadcastGameState();
             }
         }
     }
@@ -168,17 +168,17 @@ export class SocketHandlers {
         const userId = this.userSessionManager.unbindSocket(socket.id);
         if (userId) {
             // 从所有游戏中处理玩家断开
-            Array.from(this.gameManager.getGames().values()).forEach(game => {
-                if (game.hasUser(userId)) {
+            Array.from(this.gameManager.getRooms().values()).forEach(room => {
+                if (room.hasUser(userId)) {
                     // 标记玩家临时离线而不是移除
-                    game.markPlayerOffline(userId);
+                    room.markPlayerOffline(userId);
                     const session = this.userSessionManager.getSession(userId);
-                    game.broadcastMessage(`${session?.username || '玩家'}暂时离线`);
-                    game.broadcastGameState();
+                    room.broadcastMessage(`${session?.username || '玩家'}暂时离线`);
+                    room.broadcastGameState();
                     
                     // 如果房间空了（没有在线socket），调度延迟清理
-                    if (game.isEmpty()) {
-                        game.scheduleCleanup();
+                    if (room.isEmpty()) {
+                        room.scheduleCleanup();
                     }
                 }
             });
@@ -191,15 +191,33 @@ export class SocketHandlers {
         if (!userId) return;
 
         const { gameId } = data;
-        const game = this.gameManager.getGame(gameId);
-        if (game) {
-            game.addPlayer(userId, this.userSessionManager.getSession(userId)?.username || '未知玩家');
-            game.addSocket(userId, socket);
+        const room = this.gameManager.getRoom(gameId);
+        if (room) {
+            room.addPlayer(userId, this.userSessionManager.getSession(userId)?.username || '未知玩家');
+            room.addSocket(userId, socket);
             socket.join(gameId);
-            socket.emit('joined-game', { gameId });
-            game.sendRoomInfo(userId);
+            socket.emit('joined-room', { gameId: gameId, players: room.getPlayersInfo(gameId) });
+            room.broadcastRoomState();
         } else {
             socket.emit('join-failed', { reason: '游戏不存在' });
+        }
+    }
+
+    // 玩家准备状态变更
+    handlePlayerReadyStatus(socket: Socket, data: SocketEventData['playerReady']) {
+        const userId = this.userSessionManager.getUserBySocket(socket.id);
+        if (!userId) return;
+        const session = this.userSessionManager.getSession(userId);
+
+        const { ready } = data;
+        // 找到玩家所在的游戏房间
+        const room = Array.from(this.gameManager.getRooms().values())
+            .find(g => g.hasUser(userId));
+
+        if (room) {
+            room.handlePlayerRoomStatusAction(userId, ready);
+            room.broadcastRoomState();
+            room.broadcastMessage(`${session?.username || '玩家'}已准备`);
         }
     }
 } 

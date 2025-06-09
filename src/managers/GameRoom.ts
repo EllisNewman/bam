@@ -114,6 +114,14 @@ export class GameRoom {
         }
     }
 
+    // 处理玩家房间行为
+    handlePlayerRoomStatusAction(userId: string, param: boolean): void {
+        const player = this.players.get(userId);
+        if (!player) return;
+
+        player.roomReadyStatus = param;
+    }
+
     // 处理玩家动作
     handleAction(userId: string, action: string, params: any): boolean {
         const player = this.players.get(userId);
@@ -177,6 +185,16 @@ export class GameRoom {
         });
     }
 
+    //广播房间状态
+    broadcastRoomState() {
+        this.userSockets.forEach((socket, userId) => {
+            const player = this.players.get(userId);
+            if (player) {
+                this.sendRoomInfo(userId);    
+            }
+        });
+    }
+
     // 广播消息
     broadcastMessage(message: string, type: string = 'info') {
         this.userSockets.forEach(socket => {
@@ -216,7 +234,8 @@ export class GameRoom {
             socket.emit('room-info', {
                 name: this.roomName,
                 id: this.gameId,
-                players: this.getPlayerCount(),
+                players: this.players,
+                playersCnt: this.getPlayerCount(),
                 maxPlayers: this.maxPlayers
             });
         }
@@ -225,5 +244,10 @@ export class GameRoom {
     // 获取玩家数量
     getPlayerCount(): number {
         return this.players.size;
+    }
+
+    // 获取玩家列表
+    getPlayers(): Map<string, Player> {
+        return this.players;
     }
 } 

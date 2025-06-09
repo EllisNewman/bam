@@ -118,9 +118,9 @@ const app = createApp({
         }
     },
     created() {
-        // 创建状态存储
-        this.authStore = createAuthStore();
-        this.gameStore = createGameStore();
+        // 创建响应式状态和游戏存储
+        this.authStore = Vue.ref(createAuthStore()).value;
+        this.gameStore = Vue.ref(createGameStore()).value;
     }
 });
 

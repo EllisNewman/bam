@@ -39,7 +39,7 @@ export default {
                             </div>
                             <div class="player-status">
                                 <span v-if="gamePhase === 'waiting'">
-                                    {{ player.isReady ? '已准备' : '未准备' }}
+                                    {{ player.roomReadyStatus ? '已准备' : '未准备' }}
                                 </span>
                                 <span v-else>
                                     {{ player.isOnline ? '在线' : '离线' }}
@@ -345,6 +345,9 @@ export default {
             socket.on('joined-game', (data) => {
                 console.log('成功加入游戏:', data);
                 this.addMessage('成功加入游戏', 'success');
+                if (data.players) {
+                    this.$root.gameStore.updatePlayers(data.players);
+                }
                 if (data.roomInfo) {
                     this.$root.gameStore.updateRoomInfo(data.roomInfo);
                 }

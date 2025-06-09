@@ -8,6 +8,7 @@ export class Player {
     combination: Tile[];
     isFinished: boolean;
     isControllable: boolean;
+    roomReadyStatus: boolean;
 
     constructor(name: string, isControllable: boolean) {
         this.name = name;
@@ -16,6 +17,8 @@ export class Player {
         this.combination = [];
         this.isFinished = false;
         this.isControllable = isControllable;
+        this.roomReadyStatus = false;
+
     }
 
     showHand(): string {

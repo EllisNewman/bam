@@ -35,6 +35,7 @@ export function createGameStore() {
             this.roomName = roomInfo.name || roomInfo.roomName || '';
             this.roomStatus = roomInfo.status || 'waiting';
             this.isRoomHost = roomInfo.isHost || false;
+            this.players = roomInfo.players || [];
         },
         
         // 更新玩家列表

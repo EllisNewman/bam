@@ -3,65 +3,66 @@ import { RoomInfo } from '../types';
 import { UserSessionManager } from './UserSessionManager';
 
 export class GameManager {
-    private games: Map<string, GameRoom> = new Map();
+    private rooms: Map<string, GameRoom> = new Map();
 
     constructor(private userSessionManager: UserSessionManager) {}
 
     // 创建游戏房间
-    createGame(userId: string, roomName: string = '新房间', maxPlayers: number = 4): string {
-        const gameId = this.generateGameId();
-        const game = new GameRoom(gameId, roomName, maxPlayers);
+    createRoom(userId: string, roomName: string = '新房间', maxPlayers: number = 4): string {
+        const roomId = this.generateRoomId();
+        const room = new GameRoom(roomId, roomName, maxPlayers);
         
         // 设置清理回调
-        game.setCleanupCallback(() => {
-            this.removeGame(gameId);
+        room.setCleanupCallback(() => {
+            this.removeRoom(roomId);
         });
         
-        this.games.set(gameId, game);
+        this.rooms.set(roomId, room);
         
         // 添加玩家
         const session = this.userSessionManager.getSession(userId);
         const playerName = session ? session.username : "未知玩家";
-        game.addPlayer(userId, playerName);
+        room.addPlayer(userId, playerName);
         
-        return gameId;
+        return roomId;
     }
 
     // 获取游戏房间
-    getGame(gameId: string): GameRoom | undefined {
-        return this.games.get(gameId);
+    getRoom(roomId: string): GameRoom | undefined {
+        return this.rooms.get(roomId);
     }
 
     // 移除游戏房间
-    removeGame(gameId: string): void {
-        this.games.delete(gameId);
+    removeRoom(roomId: string): void {
+        this.rooms.delete(roomId);
     }
 
     // 生成游戏ID
-    private generateGameId(): string {
+    private generateRoomId(): string {
         return Math.random().toString(36).substr(2, 9);
     }
 
     // 获取所有游戏房间
-    getGames(): Map<string, GameRoom> {
-        return this.games;
+    getRooms(): Map<string, GameRoom> {
+        return this.rooms;
     }
 
     // 获取房间列表信息
     getRoomsList(): RoomInfo[] {
         const rooms: RoomInfo[] = [];
         
-        this.games.forEach((game, gameId) => {
-            const status = game.status == 'full' ? 'full' : 
-                            game.status == 'playing' ? 'playing' : 'waiting';
+        this.rooms.forEach((room, roomId) => {
+            const status = room.status == 'full' ? 'full' : 
+                            room.status == 'playing' ? 'playing' : 'waiting';
             
             rooms.push({
-                id: gameId,
-                name: game.roomName,
-                players: game.getPlayerCount(),
-                maxPlayers: game.maxPlayers,
+                id: roomId,
+                name: room.roomName,
+                players: room.getPlayers(),
+                playersCnt: room.getPlayerCount(),
+                maxPlayers: room.maxPlayers,
                 status: status,
-                createdAt: game.createdAt
+                createdAt: room.createdAt
             });
         });
         

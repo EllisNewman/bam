@@ -32,7 +32,8 @@ export interface GameResult {
 export interface RoomInfo {
     id: string;
     name: string;
-    players: number;
+    players: Map<string, object>;
+    playersCnt: number;
     maxPlayers: number;
     status: 'waiting' | 'playing' | 'full';
     createdAt: number;
@@ -56,4 +57,5 @@ export interface SocketEventData {
     joinRoom: { gameId: string };
     gameAction: { action: string; params: any };
     joinGame: { gameId: string };
+    playerReady: { ready: boolean };
 }
