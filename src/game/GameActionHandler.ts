@@ -1,3 +1,4 @@
+import { calculateScore } from '../rule/ScoreCalculationRule';
 import { ActionResult } from '../types';
 import { GameCore } from './GameCore';
 
@@ -30,10 +31,19 @@ export class GameActionHandler {
             game.apply(playerIndex, action, params);
             const player = game.getPlayer(playerIndex);
             
+            if (action === 'judgment') {
+                const names = player.combination.map(match => match.symbol).join('、');
+                return {
+                    success: true,
+                    message: `判定：${names || '未匹配到姓名'}，当前得分：${calculateScore(player.combination, game.mode.scoring)}`
+                };
+            }
+
             // 根据操作类型决定是否结束回合
             const shouldEndTurn = action === 'play';
-            const message = shouldEndTurn 
-                ? `${player.name}打出了牌` 
+            const history = game.gameState.playedTiles;
+            const message = shouldEndTurn
+                ? `${player.name} 打出了「${history[history.length - 1]}」`
                 : `${player.name}执行了${action}操作`;
             
             return {
@@ -52,6 +62,14 @@ export class GameActionHandler {
 
     // 统一的动作处理入口
     static handleAction(game: GameCore, playerIndex: number, action: string, params: any): ActionResult {
+        if (!['play', 'change', 'swap', 'judgment', 'settle'].includes(action)) {
+            return { success: false, message: '无效操作' };
+        }
+        if (((action === 'play' || action === 'change') && !Number.isInteger(params?.index)) ||
+            (action === 'swap' && (!Array.isArray(params) || params.length !== 2 ||
+                !params.every(i => typeof i === 'string' && /^[1-9]\d*$/.test(i)) || params[0] === params[1]))) {
+            return { success: false, message: '牌序参数无效' };
+        }
         // 检查是否是当前玩家的回合
         if (!game.isCurrentPlayer(playerIndex)) {
             return {

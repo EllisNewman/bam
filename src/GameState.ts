@@ -4,6 +4,7 @@ import { Tile } from "./Tile";
 export class GameState {
     players: Player[];
     deck: Tile[];
+    readonly playedTiles: string[] = [];
     currentPlayerIndex: number = 0;
     round: number = 1;
     roundReadyForCalc: number = 5;

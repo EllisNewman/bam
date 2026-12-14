@@ -1,7 +1,13 @@
+import { Tile } from '../Tile';
 import { Rule } from "./Rule";
 import { GameState } from "../GameState";
 import { ScoringRule } from "../scoring/ScoringRule";
 import { DefaultScoringRule } from "../scoring/DefaultScoringRule";
+
+export function calculateScore(matches: Tile[], rule: ScoringRule = DefaultScoringRule): number {
+    return matches.reduce((sum, match) => sum + rule.getBasicScore(match), 0)
+        + rule.getBonusScore(matches);
+}
 
 export class ScoreCalculationRule implements Rule {
     name = 'score_calculation';
@@ -21,15 +27,7 @@ export class ScoreCalculationRule implements Rule {
         const isLog = params?.isLog;
 
         const player = gameState.players[playerIndex];
-        let totalScore = 0;
-
-        // 计算基础分数
-        for (const combination of player.combination) {
-            totalScore += this.scoringRule.getBasicScore(combination);
-        }
-
-        // 计算额外奖励分数
-        totalScore += this.scoringRule.getBonusScore(player.combination);
+        const totalScore = calculateScore(player.combination, this.scoringRule);
 
         if(params?.type == "judgment"){
             // 判定操作，只展示当前得分

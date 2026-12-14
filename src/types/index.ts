@@ -24,6 +24,7 @@ export interface TurnResult {
 // 游戏结果
 export interface GameResult {
     winner: string;
+    winners: string[];
     score: number;
     finalScores: Array<{ name: string; score: number }>;
 }
@@ -32,10 +33,10 @@ export interface GameResult {
 export interface RoomInfo {
     id: string;
     name: string;
-    players: Map<string, object>;
+    players: number;
     playersCnt: number;
     maxPlayers: number;
-    status: 'waiting' | 'playing' | 'full';
+    status: 'waiting' | 'playing' | 'full' | 'finished';
     createdAt: number;
 }
 
@@ -47,7 +48,11 @@ export interface PlayerInfo {
     isCurrentTurn: boolean;
     isSelf: boolean;
     isOnline: boolean;
-    roomReadyStatus: boolean;
+    isReady: boolean;
+    isHost: boolean;
+    isWinner: boolean;
+    botId?: string;
+    difficulty?: number;
 }
 
 // Socket事件数据类型
@@ -57,5 +62,6 @@ export interface SocketEventData {
     createRoom: { name: string; maxPlayers: number };
     roomAction: { roomId: string; params: any };
     gameAction: { action: string; params: any };
+    bot: { operation: 'add' | 'remove' | 'update'; botId?: string; difficulty?: number };
     playerReady: { ready: boolean };
 }

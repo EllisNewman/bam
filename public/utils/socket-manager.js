@@ -109,6 +109,11 @@ class SocketManager {
                 this.handleReconnection(reject);
             });
 
+            this.socket.on('session-replaced', () => {
+                this.sessionReplaced = true;
+                this.notifyDetailedConnectionChange('disconnected');
+            });
+
             this.socket.on('disconnect', (reason) => {
                 console.log('Socket连接断开:', reason);
                 this.isAuthenticated = false;
@@ -116,7 +121,7 @@ class SocketManager {
                 this.notifyDetailedConnectionChange('disconnected');
                 
                 // 如果是服务器主动断开，尝试重连
-                if (reason === 'io server disconnect') {
+                if (reason === 'io server disconnect' && !this.sessionReplaced) {
                     this.notifyDetailedConnectionChange('connecting');
                     this.socket.connect();
                 }

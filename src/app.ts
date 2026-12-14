@@ -66,9 +66,13 @@ io.on('connection', (socket: Socket) => {
     socket.on('game-action', (data) => socketHandlers.handleGameAction(socket, data));
     socket.on('ping', () => socketHandlers.handlePing(socket));
     socket.on('disconnect', () => socketHandlers.handleDisconnect(socket));
-    socket.on('join-game', (data) => socketHandlers.handleJoinGame(socket, data));
+    socket.on('join-game', (data) => socketHandlers.handleJoinRoom(socket, data, true));
+    socket.on('configure-bot', data => socketHandlers.handleBot(socket, data));
     socket.on('player-ready', (data) => socketHandlers.handlePlayerReadyStatus(socket, data));
-    socket.on('start-game', (data) => socketHandlers.handleGameStart(socket, data));
+    socket.on('leave-room', () => socketHandlers.handleLeave(socket));
+    socket.on('restart-game', () => socketHandlers.handleRestart(socket));
+    socket.on('start-game', () => socketHandlers.handleGameStart(socket, false));
+    socket.on('start-single-player', () => socketHandlers.handleGameStart(socket, true));
 });
 
 // 定期清理过期会话

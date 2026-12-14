@@ -315,11 +315,6 @@ export default {
         },
         
         showJoinModal(room) {
-            if (room.status === 'full') {
-                alert('房间已满，无法加入');
-                return;
-            }
-            
             this.selectedRoom = room;
             this.showJoinRoomModal = true;
         },
@@ -392,6 +387,8 @@ export default {
                     return '等待中';
                 case 'playing':
                     return '游戏中';
+                case 'finished':
+                    return '已结束';
                 case 'full':
                     return '已满';
                 default:

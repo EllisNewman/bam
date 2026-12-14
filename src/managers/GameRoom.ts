@@ -1,25 +1,46 @@
 import { Socket } from 'socket.io';
 import { Player } from '../Player';
-import { PlayerInfo } from '../types';
+import { PlayerInfo, SocketEventData } from '../types';
 import { GameCore } from '../game/GameCore';
 import { GameActionHandler } from '../game/GameActionHandler';
+import { defaultMode, GameMode } from '../scoring/GameMode';
+import { BotStrategy, Difficulty } from '../bots/BotStrategy';
+import { NameBot } from '../bots/NameBot';
+import { runBotTurn } from '../bots/BotTurn';
+import { Tile } from '../Tile';
+import { calculateScore } from '../rule/ScoreCalculationRule';
+import { executeNameJudgment } from '../rule/PlayerTileActionRule';
+
+const GRACE_MS = 60_000;
 
 export class GameRoom {
     public gameCore: GameCore;
     public roomName: string;
     public maxPlayers: number;
     public createdAt: number;
-    public status: string;
+    public status: 'waiting' | 'playing' | 'finished';
+    private readonly offlineTimers = new Map<string, NodeJS.Timeout>();
+    private readonly departed = new Set<string>();
+    private bots = new Map<string, Difficulty>();
+    private botSerial = 0;
+    private botTimer?: NodeJS.Timeout;
+    private hostId?: string;
     private players: Map<string, Player> = new Map(); // userId -> Player
     private userSockets: Map<string, Socket> = new Map(); // userId -> Socket
     private cleanupTimer: NodeJS.Timeout | null = null;
     private onCleanup?: () => void; // 清理回调
 
-    constructor(public roomId: string, roomName: string = '新房间', maxPlayers: number = 4) {
+    constructor(
+        public roomId: string,
+        roomName = '新房间',
+        maxPlayers = 4,
+        private readonly mode: GameMode = defaultMode,
+        private readonly strategy: BotStrategy = new NameBot()
+    ) {
         this.roomName = roomName;
-        this.maxPlayers = maxPlayers;
+        this.maxPlayers = Number.isInteger(maxPlayers) && maxPlayers >= 1 && maxPlayers <= 4 ? maxPlayers : 4;
         this.createdAt = Date.now();
-        this.gameCore = new GameCore();
+        this.gameCore = new GameCore(this.mode);
         this.status = 'waiting';
     }
 
@@ -30,13 +51,63 @@ export class GameRoom {
 
     // 添加玩家
     addPlayer(userId: string, playerName: string): boolean {
-        if (this.players.size >= this.maxPlayers) return false;
+        if (this.players.has(userId)) return true;
+        if (this.status !== 'waiting' || this.players.size >= this.maxPlayers) return false;
 
-        const player = new Player(playerName, true);
+        const player = new Player(playerName, !this.bots.has(userId));
+        if (!this.gameCore.addPlayer(player)) return false;
+        this.hostId ??= userId;
+        player.roomReadyStatus = userId === this.hostId || this.bots.has(userId);
         this.players.set(userId, player);
-        
-        // 添加到游戏核心
-        return this.gameCore.addPlayer(player);
+        return true;
+    }
+
+    configureBot(userId: string, data: SocketEventData['bot']) {
+        const reject = (message: string) => this.sendMessageToPlayer(userId, message, 'error');
+        if (this.status !== 'waiting' || this.hostId !== userId) return reject('仅房主可在等待阶段设置 Bot');
+        const { operation, botId, difficulty } = data ?? {};
+        if (operation === 'remove' && botId && this.bots.delete(botId)) {
+            this.leave(botId);
+            return;
+        }
+        if (!difficulty || ![1, 2, 3, 4, 5].includes(difficulty)) return reject('请选择 1～5 级难度');
+        if (operation === 'add') {
+            if (this.players.size >= this.maxPlayers) return reject('房间已满');
+            const id = 'bot-' + ++this.botSerial;
+            this.bots.set(id, difficulty as Difficulty);
+            if (!this.addPlayer(id, 'Bot ' + this.botSerial)) {
+                this.bots.delete(id);
+                return reject('无法添加 Bot');
+            }
+        } else if (operation === 'update' && botId && this.bots.has(botId)) {
+            this.bots.set(botId, difficulty as Difficulty);
+        } else return reject('无效的 Bot 操作');
+        this.broadcastRoomState();
+        this.broadcastGameState();
+    }
+
+    private scheduleBot() {
+        if (this.botTimer) clearTimeout(this.botTimer);
+        this.botTimer = undefined;
+        if (this.status !== 'playing' || this.isEmpty() || !this.bots.size) return;
+        const state = this.gameCore.gameState;
+        const player = state.getCurrentPlayer();
+        const id = [...this.bots.keys()].find(key => this.players.get(key) === player);
+        if (!id) return;
+        const difficulty = this.bots.get(id)!;
+        this.botTimer = setTimeout(() => {
+            this.botTimer = undefined;
+            if (this.status !== 'playing' || this.isEmpty() || this.gameCore.gameState !== state ||
+                state.getCurrentPlayer() !== player) return;
+            runBotTurn(this.strategy, {
+                difficulty,
+                hand: player.hand.map(tile => tile.symbol),
+                round: state.round,
+                deckCount: state.deck.length,
+                opponentsRemaining: state.players.filter(p => p !== player && !p.isFinished).length,
+                evaluate: hand => calculateScore(executeNameJudgment(hand.map(c => new Tile(c))).matches, this.mode.scoring)
+            }, move => this.handleAction(id, move.action, move.params));
+        }, 450);
     }
 
     // 获取玩家
@@ -46,42 +117,93 @@ export class GameRoom {
 
     // 添加Socket连接
     addSocket(userId: string, socket: Socket) {
+        this.cancelCleanup();
+        this.cancelOffline(userId);
+        if (!this.hostId) {
+            this.hostId = userId;
+            this.players.get(userId)!.roomReadyStatus = true;
+        }
         this.userSockets.set(userId, socket);
+        if (!this.botTimer) this.scheduleBot();
     }
 
-    // 移除玩家
-    removePlayer(userId: string) {
-        const player = this.players.get(userId);
-        if (player) {
-            // 从游戏状态中移除玩家
-            const playerIndex = this.gameCore.gameState.players.indexOf(player);
-            if (playerIndex > -1) {
-                this.gameCore.gameState.players.splice(playerIndex, 1);
-            }
-            
-            this.players.delete(userId);
-            this.userSockets.delete(userId);
-        }
+    isConnected(userId: string, socket: Socket): boolean {
+        return this.userSockets.get(userId) === socket;
     }
 
-    // 标记玩家临时离线
+    canReturn(userId: string): boolean {
+        return !this.departed.has(userId);
+    }
+
+    private cancelOffline(userId: string) {
+        const timer = this.offlineTimers.get(userId);
+        if (timer) clearTimeout(timer);
+        this.offlineTimers.delete(userId);
+    }
+
     markPlayerOffline(userId: string) {
+        if (!this.userSockets.delete(userId)) return;
+        this.offlineTimers.set(userId, setTimeout(() => {
+            this.offlineTimers.delete(userId);
+            if (!this.hasSocket(userId)) this.leave(userId);
+        }, GRACE_MS));
+        if (this.isEmpty()) this.scheduleCleanup();
+        this.scheduleBot();
+        this.broadcastGameState();
+    }
+
+    leave(userId: string) {
         const player = this.players.get(userId);
-        if (player) {
-            this.userSockets.delete(userId);
-            console.log(`玩家 ${player.name} 临时离线`);
+        if (!player || this.departed.has(userId)) return;
+        this.cancelOffline(userId);
+        this.userSockets.delete(userId);
+        const wasPlaying = this.status === 'playing';
+        const state = this.gameCore.gameState;
+        const index = state.players.indexOf(player);
+        if (this.status === 'waiting') {
+            state.players.splice(index, 1);
+            state.deck.push(...player.hand);
+            this.players.delete(userId);
+        } else {
+            // 保留本局座位和成绩，避免改变其他玩家的回合索引。
+            this.departed.add(userId);
+            if (this.status === 'playing' && !player.isFinished) {
+                GameActionHandler.handleSettleAction(this.gameCore, index);
+                if (this.gameCore.isCurrentPlayer(index)) this.advanceTurn();
+            }
+        }
+        if (this.hostId === userId) {
+            this.hostId = [...this.players.keys()].find(id => this.hasSocket(id));
+            if (this.hostId) this.players.get(this.hostId)!.roomReadyStatus = true;
+        }
+        this.broadcastMessage(player.name + '已退出');
+        this.publishAction(wasPlaying, true);
+        this.scheduleBot();
+        if (this.isEmpty() && !this.cleanupTimer) this.scheduleCleanup();
+    }
+
+    restart(userId: string) {
+        if (this.status !== 'finished' || userId !== this.hostId) {
+            this.sendMessageToPlayer(userId, '仅房主可在结算后发起下一局', 'error');
+            return;
+        }
+        const single = this.players.size === 1;
+        const remaining = [...this.players].filter(([id]) => !this.departed.has(id));
+        this.players.clear();
+        this.departed.clear();
+        this.gameCore = new GameCore(this.mode);
+        this.status = 'waiting';
+        for (const [id, player] of remaining) this.addPlayer(id, player.name);
+        this.userSockets.forEach(socket => socket.emit('game-reset'));
+        if (single) this.startGame(userId, true);
+        else {
+            this.broadcastRoomState();
+            this.broadcastGameState();
         }
     }
 
-    // 重新连接玩家
-    reconnectPlayer(userId: string, socket: Socket): boolean {
-        const player = this.players.get(userId);
-        if (player) {
-            this.userSockets.set(userId, socket);
-            console.log(`玩家 ${player.name} 重新连接`);
-            return true;
-        }
-        return false;
+    private advanceTurn() {
+        if (this.gameCore.nextTurn().gameEnded) this.status = 'finished';
     }
 
     // 检查房间是否为空
@@ -103,7 +225,7 @@ export class GameRoom {
                     this.onCleanup();
                 }
             }
-        }, 10000); // 10秒延迟
+        }, GRACE_MS);
     }
 
     // 取消清理调度
@@ -117,9 +239,22 @@ export class GameRoom {
     // 处理玩家房间行为
     handlePlayerRoomStatusAction(userId: string, param: boolean): void {
         const player = this.players.get(userId);
-        if (!player) return;
-
+        if (!player || this.status !== 'waiting' || userId === this.hostId) return;
         player.roomReadyStatus = param;
+    }
+
+    startGame(userId: string, single: boolean): void {
+        if (this.status !== 'waiting' || userId !== this.hostId ||
+            single !== (this.players.size === 1) ||
+            !Array.from(this.players.entries()).every(([id, p]) => p.roomReadyStatus && (this.bots.has(id) || this.hasSocket(id)))) {
+            this.sendMessageToPlayer(userId, '仅房主可在所有玩家在线且准备后开始对应模式', 'error');
+            return;
+        }
+        this.status = 'playing';
+        this.broadcastRoomState();
+        this.broadcastGameState();
+        this.broadcastMessage('游戏开始');
+        this.scheduleBot();
     }
 
     // 处理玩家动作
@@ -130,19 +265,23 @@ export class GameRoom {
         const playerIndex = this.gameCore.gameState.players.indexOf(player);
         if (playerIndex === -1) return false;
 
+        if (this.status !== 'playing' || player.isFinished) {
+            this.sendMessageToPlayer(userId, '当前无法进行游戏操作', 'error');
+            return false;
+        }
         const result = GameActionHandler.handleAction(this.gameCore, playerIndex, action, params);
         
         if (result.success) {
             if (result.message) {
-                this.broadcastMessage(result.message);
+                if (action === 'judgment') this.sendMessageToPlayer(userId, result.message);
+                else this.broadcastMessage(result.message);
             }
             
             if (result.shouldEndTurn) {
-                const turnResult = this.gameCore.nextTurn();
-                if (turnResult.gameEnded) {
-                    this.handleGameEnd();
-                }
+                this.advanceTurn();
+                this.scheduleBot();
             }
+            this.publishAction(true);
         } else {
             if (result.message) {
                 this.sendMessageToPlayer(userId, result.message, "error");
@@ -152,36 +291,47 @@ export class GameRoom {
         return result.success;
     }
 
-    // 处理游戏结束
-    private handleGameEnd() {
-        const gameResult = this.gameCore.getGameResult();
-        this.broadcastGameOver(gameResult);
+    private publishAction(wasPlaying: boolean, roomChanged = false) {
+        const ended = wasPlaying && this.status === 'finished';
+        if (ended || roomChanged) this.broadcastRoomState();
+        this.broadcastGameState();
+        if (ended) this.broadcastGameOver(this.gameCore.getGameResult());
     }
 
     // 获取玩家列表信息
     getPlayersInfo(requestingUserId: string): PlayerInfo[] {
+        const winners = this.status === 'finished' ? this.gameCore.winnerIndices() : [];
         return Array.from(this.players.entries()).map(([userId, player]) => {
             const playerIndex = this.gameCore.gameState.players.indexOf(player);
             return {
                 name: player.name,
                 score: player.score,
                 handCount: player.hand?.length || 0,
-                isCurrentTurn: playerIndex === this.gameCore.gameState.currentPlayerIndex,
+                isCurrentTurn: this.status === 'playing' && playerIndex === this.gameCore.gameState.currentPlayerIndex,
+                isWinner: winners.includes(playerIndex),
                 isSelf: userId === requestingUserId,
-                isOnline: this.userSockets.has(userId),
-                roomReadyStatus: player.roomReadyStatus
+                isOnline: this.bots.has(userId) || this.userSockets.has(userId),
+                botId: this.bots.has(userId) ? userId : undefined,
+                difficulty: this.bots.get(userId),
+                isReady: player.roomReadyStatus,
+                isHost: userId === this.hostId
             };
         });
     }
 
     // 广播游戏状态
-    broadcastGameState() {
+    broadcastGameState(joining = false) {
         this.userSockets.forEach((socket, userId) => {
             const player = this.players.get(userId);
             if (player) {
                 const playerIndex = this.gameCore.gameState.players.indexOf(player);
-                socket.emit('game-state-update', this.gameCore.getSerializableGameState(playerIndex));
-                socket.emit('players-update', this.getPlayersInfo(userId));
+                const players = this.getPlayersInfo(userId);
+                if (joining) socket.emit('players-update', players);
+                socket.emit('game-state-update', {
+                    ...this.gameCore.getSerializableGameState(playerIndex),
+                    phase: this.status
+                });
+                if (!joining) socket.emit('players-update', players);
             }
         });
     }
@@ -235,7 +385,9 @@ export class GameRoom {
             socket.emit('room-info', {
                 name: this.roomName,
                 id: this.roomId,
-                players: this.players,
+                players: this.getPlayerCount(),
+                isHost: userId === this.hostId,
+                status: this.status,
                 playersCnt: this.getPlayerCount(),
                 maxPlayers: this.maxPlayers
             });

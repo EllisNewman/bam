@@ -79,19 +79,23 @@ body {
 
 /* 主游戏区域 */
 .game-main {
-    display: flex;
+    display: grid;
+    grid-template-columns: 280px minmax(0, 1fr);
+    grid-template-rows: auto minmax(200px, 1fr);
+    grid-template-areas:
+        "players board"
+        "messages board";
     gap: 20px;
     flex: 1;
 }
 
 /* 左侧玩家列表 */
 .players-sidebar {
-    width: 280px;
+    grid-area: players;
     background: rgba(255, 255, 255, 0.9);
     border-radius: 12px;
     padding: 20px;
     box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
-    height: fit-content;
 }
 
 .players-sidebar h3 {
@@ -189,7 +193,8 @@ body {
 
 /* 中央游戏区域 */
 .game-board {
-    flex: 1;
+    grid-area: board;
+    min-width: 0;
     background: rgba(255, 255, 255, 0.9);
     border-radius: 12px;
     padding: 20px;
@@ -338,21 +343,62 @@ body {
     color: #333;
 }
 
-.deck-pile {
-    background: #667eea;
-    color: white;
-    text-align: center;
-    padding: 40px;
-    border-radius: 8px;
-    font-weight: bold;
-    cursor: pointer;
-    transition: all 0.3s ease;
+.discard-history {
+    color: #334155;
+    line-height: 1.7;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
 }
 
-.deck-pile:hover {
-    background: #5a6fd8;
-    transform: scale(1.05);
+.deck-area { display: flex; }
+.deck-pile {
+    display: grid;
+    place-content: center;
+    gap: 6px;
+    width: 100%;
+    padding: 16px;
+    color: white;
+    background: #4759bb;
+    border: none;
+    border-radius: 8px;
+    font: inherit;
+    cursor: pointer;
 }
+.deck-pile:hover { background: #38499f; }
+.deck-pile strong { font-size: 1.6rem; }
+.deck-dialog {
+    margin: auto;
+    width: min(560px, 94vw);
+    max-height: 88dvh;
+    border: none;
+    border-radius: 16px;
+    color: #263552;
+    box-shadow: 0 15px 60px #17204444;
+}
+.deck-dialog::backdrop { background: #15204080; }
+.deck-content { padding: 22px; }
+.deck-content header, .deck-stats { display: flex; align-items: center; justify-content: space-between; }
+.deck-content header button {
+    border: none;
+    background: #eef2ff;
+    color: #38499f;
+    border-radius: 50%;
+    width: 34px;
+    height: 34px;
+    cursor: pointer;
+    font-size: 22px;
+}
+.deck-stats { background: #eef2ff; padding: 12px; border-radius: 8px; margin: 16px 0; }
+.deck-content p, .deck-content ul { font-size: 14px; line-height: 1.65; color: #475569; }
+.deck-content ul { padding-left: 18px; }
+.deck-options {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(64px, 1fr));
+    gap: 5px;
+    margin: 12px 0 20px;
+}
+.deck-options span { background: #f1f5f9; padding: 6px; text-align: center; border-radius: 5px; }
+.deck-options small, .hand-area small { color: #596a84; font-weight: normal; }
 
 /* 手牌区域 */
 .hand-area {
@@ -557,13 +603,13 @@ body {
 
 /* 消息区域 */
 .message-area {
-    width: 300px;
+    grid-area: messages;
+    contain: size;
     background: rgba(255, 255, 255, 0.9);
     border-radius: 12px;
     padding: 20px;
     box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
-    height: fit-content;
-    max-height: 80vh;
+    min-height: 0;
     overflow: hidden;
     display: flex;
     flex-direction: column;
@@ -579,7 +625,7 @@ body {
 .messages {
     flex: 1;
     overflow-y: auto;
-    max-height: 400px;
+    overflow-wrap: anywhere;
 }
 
 .message {
@@ -615,20 +661,11 @@ body {
 }
 
 /* 响应式设计 */
-@media (max-width: 1200px) {
+@media (max-width: 960px) {
     .game-main {
-        flex-direction: column;
-    }
-    
-    .players-sidebar,
-    .message-area {
-        width: 100%;
-        max-height: none;
-    }
-    
-    .message-area {
-        order: -1;
-        max-height: 200px;
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto auto 220px;
+        grid-template-areas: "players" "board" "messages";
     }
 }
 
@@ -677,4 +714,52 @@ body {
     .cards-container {
         justify-content: center;
     }
-} 
+}
+
+.bot-settings {
+    margin: 0 auto 20px;
+    padding: 12px 16px;
+    border: 1px solid #dbe4ee;
+    border-radius: 10px;
+    min-width: 260px;
+}
+
+.bot-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    color: #334155;
+}
+
+.bot-row + .bot-row { margin-top: 10px; }
+.bot-row button, .bot-row select {
+    font: inherit;
+    padding: 6px 10px;
+    border: 1px solid #dbe4ee;
+    border-radius: 6px;
+    background: white;
+    cursor: pointer;
+}
+.bot-row .bot-add { color: #245ca5; background: #edf5ff; }
+.bot-row .bot-remove { color: #a33a3a; }
+.bot-row button:disabled { opacity: .5; cursor: default; }
+
+.hand-area .card { touch-action: none; user-select: none; cursor: grab; }
+.hand-area .card:disabled { cursor: default; }
+.hand-area .dragging .card { transform: none; transition: none; cursor: grabbing; }
+.hand-area .card.origin { border: 2px dashed #667eea; background: #eef2ff; }
+.hand-area .card.destination { border-color: #15835b; background: #dcfce7; }
+.tile-ghost {
+    position: fixed;
+    z-index: 20;
+    pointer-events: none;
+    transform: translate(-50%, -120%) rotate(-5deg);
+    padding: 10px 18px;
+    background: white;
+    color: #38499f;
+    border-radius: 8px;
+    border: 2px solid #667eea;
+    box-shadow: 0 6px 14px #1e293b33;
+    font-size: 20px;
+}

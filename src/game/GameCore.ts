@@ -1,16 +1,21 @@
+import { DeckSummary } from './DeckSummary';
 import { GameState } from '../GameState';
 import { RuleEngine } from '../RuleEngine';
 import { Player } from '../Player';
-import { ActionResult, TurnResult, GameResult } from '../types';
+import { TurnResult, GameResult } from '../types';
 import { GameInitializer } from './GameInitializer';
+
+import { GameMode, defaultMode } from '../scoring/GameMode';
 
 export class GameCore {
     public gameState: GameState;
+    private readonly deckSummary: DeckSummary;
     public ruleEngine: RuleEngine;
 
-    constructor() {
+    constructor(public readonly mode: GameMode = defaultMode) {
         this.gameState = GameInitializer.initializeGameState();
-        this.ruleEngine = GameInitializer.initializeRuleEngine();
+        this.deckSummary = new DeckSummary(this.gameState.deck);
+        this.ruleEngine = GameInitializer.initializeRuleEngine(mode.scoring);
     }
 
     // 添加玩家到游戏
@@ -56,6 +61,7 @@ export class GameCore {
             // 摸牌
             if (this.ruleEngine.canApply(this.gameState, this.gameState.currentPlayerIndex, "draw", null)) {
                 this.ruleEngine.apply(this.gameState, this.gameState.currentPlayerIndex, "draw", null);
+                if (this.gameState.deck.length === 0) return this.endGame();
             }
             
             return {
@@ -70,14 +76,17 @@ export class GameCore {
 
     // 结束游戏
     endGame(): TurnResult {
+        this.gameState.isNotFinished = false;
         // 计算所有玩家最终得分
         for (let index = 0; index < this.gameState.players.length; index++) {
+            if (this.gameState.players[index].isFinished) continue;
             if (this.ruleEngine.canApply(this.gameState, index, "judgment", {isLog: false})) {
                 this.ruleEngine.apply(this.gameState, index, "judgment", {isLog: false});
             }
             if (this.ruleEngine.canApply(this.gameState, index, "calculate_score", {type: "game_finish", isLog: false})) {
                 this.ruleEngine.apply(this.gameState, index, "calculate_score", {type: "game_finish", isLog: false});
             }
+            this.gameState.players[index].isFinished = true;
         }
 
         return {
@@ -85,22 +94,15 @@ export class GameCore {
         };
     }
 
-    // 获取游戏结果
+    winnerIndices(): number[] {
+        return this.mode.winnerIndices(this.gameState.players.map(p => p.score));
+    }
+
     getGameResult(): GameResult {
-        // 找出获胜者
-        let maxScore = 0;
-        let winner = "";
-        const finalScores = [];
-
-        for (const player of this.gameState.players) {
-            finalScores.push({ name: player.name, score: player.score });
-            if (player.score > maxScore) {
-                maxScore = player.score;
-                winner = player.name;
-            }
-        }
-
-        return { winner, score: maxScore, finalScores };
+        const finalScores = this.gameState.players.map(({ name, score }) => ({ name, score }));
+        const indices = this.winnerIndices();
+        const winners = indices.map(i => finalScores[i].name);
+        return { winner: winners[0] ?? '', winners, score: finalScores[indices[0]]?.score ?? 0, finalScores };
     }
 
     // 获取可序列化的游戏状态
@@ -114,6 +116,10 @@ export class GameCore {
             },
             round: this.gameState.round,
             deckCount: this.gameState.deck.length,
+            deckSummary: this.deckSummary.forPlayer(
+                currentPlayer?.hand ?? [], this.gameState.playedTiles, this.gameState.deck.length
+            ),
+            playedTiles: [...this.gameState.playedTiles],
             isFinished: !this.gameState.isNotFinished
         };
     }

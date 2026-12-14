@@ -26,7 +26,7 @@ export class GameInitializer {
     }
 
     // 初始化规则引擎
-    static initializeRuleEngine(): RuleEngine {
+    static initializeRuleEngine(scoring = DefaultScoringRule): RuleEngine {
         const ruleEngine = new RuleEngine();
         ruleEngine.register(PlayerTileRules.PlayTileRule);
         ruleEngine.register(PlayerTileRules.SwapTileRule);
@@ -34,7 +34,7 @@ export class GameInitializer {
         ruleEngine.register(PlayerTileRules.DrawTileRule);
         ruleEngine.register(PlayerTileRules.ChangeTileRule);
         ruleEngine.register(PlayerTileRules.JudgmentRule);
-        ruleEngine.register(new ScoreCalculationRule(DefaultScoringRule));
+        ruleEngine.register(new ScoreCalculationRule(scoring));
         return ruleEngine;
     }
 } 

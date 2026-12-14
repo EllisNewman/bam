@@ -35,7 +35,7 @@ export function createGameStore() {
             this.roomName = roomInfo.name || roomInfo.roomName || '';
             this.roomStatus = roomInfo.status || 'waiting';
             this.isRoomHost = roomInfo.isHost || false;
-            this.players = roomInfo.players || [];
+            if (Array.isArray(roomInfo.players)) this.updatePlayers(roomInfo.players);
         },
         
         // 更新玩家列表
@@ -104,8 +104,8 @@ export function createGameStore() {
         canStartGame() {
             return this.isRoomHost && 
                    this.roomStatus === 'waiting' && 
-                   this.players.length >= 1 && 
-                   this.players.every(p => p.isReady);
+                   this.players.length >= 2 &&
+                   this.players.every(p => p.isReady && p.isOnline);
         },
         
         // 检查操作按钮状态
@@ -119,8 +119,8 @@ export function createGameStore() {
                 playCard: isMyTurn && hasOneCard,
                 changeCard: isMyTurn && hasOneCard,
                 swapCards: isMyTurn && hasTwoCards,
-                judgment: true, // 任何时候都可以判定
-                settle: true,   // 任何时候都可以结算
+                judgment: isMyTurn,
+                settle: isMyTurn,
                 startGame: this.canStartGame()
             };
         },

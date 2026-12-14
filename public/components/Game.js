@@ -1,6 +1,8 @@
-// 游戏组件
+import DeckPanel from './DeckPanel.js';
+import HandTiles from './HandTiles.js';
 export default {
     name: 'Game',
+    components: { DeckPanel, HandTiles },
     template: `
         <div id="game-container">
             <!-- 游戏头部信息 -->
@@ -23,8 +25,8 @@ export default {
                     <div class="players-list">
                         <div v-if="players.length === 0" class="no-players">暂无玩家</div>
                         <div 
-                            v-for="player in players" 
-                            :key="player.id"
+                            v-for="(player, seat) in players"
+                            :key="seat"
                             class="player-card" 
                             :class="{ 
                                 'current-turn': player.isCurrentTurn, 
@@ -35,11 +37,12 @@ export default {
                         >
                             <div class="player-name">
                                 {{ player.name }}
+                                <small v-if="player.botId">Lv.{{ player.difficulty }}</small>
                                 <span v-if="player.isHost" class="host-badge">房主</span>
                             </div>
                             <div class="player-status">
                                 <span v-if="gamePhase === 'waiting'">
-                                    {{ player.roomReadyStatus ? '已准备' : '未准备' }}
+                                    {{ !player.isOnline ? '离线' : player.isReady ? '已准备' : '未准备' }}
                                 </span>
                                 <span v-else>
                                     {{ player.isOnline ? '在线' : '离线' }}
@@ -71,6 +74,24 @@ export default {
                                 <p>玩家：{{ players.length }}/{{ maxPlayers || 4 }}</p>
                             </div>
                             
+                            <section v-if="isRoomHost" class="bot-settings">
+                                <div class="bot-row">
+                                    <strong>电脑玩家</strong>
+                                    <button class="bot-add" :disabled="players.length >= maxPlayers || !joined"
+                                        @click="configureBot('add', null, 3)">＋ 添加 Bot</button>
+                                </div>
+                                <div class="bot-row" v-for="bot in bots" :key="bot.botId">
+                                    <span>{{ bot.name }}</span>
+                                    <select :aria-label="bot.name + ' 难度'" :value="bot.difficulty"
+                                        @change="configureBot('update', bot.botId, Number($event.target.value))">
+                                        <option v-for="(label, i) in levels" :key="label" :value="i+1">
+                                            {{ i+1 }} · {{ label }}
+                                        </option>
+                                    </select>
+                                    <button class="bot-remove" :aria-label="'移除 ' + bot.name"
+                                        @click="configureBot('remove', bot.botId)">移除</button>
+                                </div>
+                            </section>
                             <!-- 准备按钮 -->
                             <div class="ready-section">
                                 <button 
@@ -90,7 +111,7 @@ export default {
                             </div>
                             
                             <!-- 开始游戏按钮（房主专用） -->
-                            <div v-if="isRoomHost" class="host-controls">
+                            <div v-if="isRoomHost && !isSinglePlayer" class="host-controls">
                                 <button 
                                     v-if="canStartGame" 
                                     @click="startGame" 
@@ -127,32 +148,17 @@ export default {
                         <div class="game-board-center">
                             <div class="card-area played-cards">
                                 <h4>已出牌</h4>
-                                <div class="cards-container">
-                                    <!-- 显示已出的牌 -->
-                                </div>
+                                <div class="discard-history">{{ playedTiles.join(' ') || '暂无出牌' }}</div>
                             </div>
-                            <div class="card-area deck-area">
-                                <div class="deck-pile">牌堆</div>
-                            </div>
+                            <deck-panel v-if="$root.gameStore.gameState?.deckSummary"
+                                :state="$root.gameStore.gameState"></deck-panel>
+                            <div v-else class="card-area">牌堆 · 剩余 {{ deckCount }} 张</div>
                         </div>
 
                         <!-- 手牌区域 -->
-                        <div class="hand-area">
-                            <h4>我的手牌</h4>
-                            <div class="cards-container">
-                                <div v-if="myHand.length === 0" class="no-cards">暂无手牌</div>
-                                <div 
-                                    v-for="(card, index) in myHand" 
-                                    :key="index"
-                                    class="card" 
-                                    :class="{ selected: isCardSelected(index) }"
-                                    @click="toggleCardSelection(index)"
-                                >
-                                    <span class="card-index">{{ index + 1 }}</span>
-                                    <span class="card-symbol">{{ card.symbol || card }}</span>
-                                </div>
-                            </div>
-                        </div>
+                        <hand-tiles ref="tiles" :hand="myHand" :selected="$root.gameStore.selectedCards"
+                            :enabled="joined && $root.gameStore.isMyTurn"
+                            @toggle="toggleCardSelection" @swap="swapCards"></hand-tiles>
 
                         <!-- 操作面板 -->
                         <div class="action-panel">
@@ -200,35 +206,35 @@ export default {
                             <h2>游戏结束</h2>
                             <div class="final-scores">
                                 <div 
-                                    v-for="player in players" 
-                                    :key="player.id"
+                                    v-for="(player, seat) in players"
+                                    :key="seat"
                                     class="score-item"
                                     :class="{ winner: player.isWinner }"
                                 >
-                                    <span>{{ player.name }}</span>
+                                    <span>{{ player.name }}{{ player.isWinner ? " · 获胜" : "" }}</span>
                                     <span>{{ player.score }}分</span>
                                 </div>
                             </div>
                             <div class="finish-actions">
-                                <button @click="playAgain" class="play-again-btn">再来一局</button>
+                                <button v-if="isRoomHost" @click="playAgain" class="play-again-btn">再来一局</button>
                                 <button @click="backToRooms" class="back-rooms-btn">返回房间列表</button>
                             </div>
                         </div>
                     </div>
                 </div>
-            </div>
 
-            <!-- 消息区域 -->
-            <div class="message-area">
-                <h4>游戏消息</h4>
-                <div class="messages" ref="messagesContainer">
-                    <div 
-                        v-for="message in messages" 
-                        :key="message.id"
-                        class="message"
-                        :class="message.type"
-                    >
-                        {{ message.text }}
+                <!-- 消息区域 -->
+                <div class="message-area">
+                    <h4>游戏消息</h4>
+                    <div class="messages" ref="messagesContainer">
+                        <div
+                            v-for="message in messages"
+                            :key="message.id"
+                            class="message"
+                            :class="message.type"
+                        >
+                            {{ message.text }}
+                        </div>
                     </div>
                 </div>
             </div>
@@ -236,6 +242,8 @@ export default {
     `,
     data() {
         return {
+            joined: false,
+            levels: ['入门', '简单', '普通', '困难', '专家'],
             keydownHandler: null,
             maxPlayers: 4
         };
@@ -250,6 +258,7 @@ export default {
         gamePhase() { return this.$root.gameStore.gamePhase; },
         currentRound() { return this.$root.gameStore.currentRound; },
         deckCount() { return this.$root.gameStore.deckCount; },
+        playedTiles() { return this.$root.gameStore.gameState?.playedTiles ?? []; },
         myHand() { return this.$root.gameStore.myHand; },
         myScore() { return this.$root.gameStore.myScore; },
         messages() { return this.$root.gameStore.messages; },
@@ -288,6 +297,8 @@ export default {
             return this.$root.gameStore.getActionButtonStates();
         },
         
+        bots() { return this.players.filter(p => p.botId); },
+
         isSinglePlayer() {
             return this.players.length === 1 && this.gamePhase === 'waiting';
         }
@@ -304,18 +315,21 @@ export default {
         }
         
         // 初始化游戏状态
+        this.$root.gameStore.leaveRoom();
         this.$root.gameStore.roomId = roomId;
         
         await this.initializeSocket(roomId);
         this.setupKeyboardShortcuts();
     },
     beforeUnmount() {
+        if (this.roomId) this.exitRoom();
         this.cleanup();
     },
     methods: {
         async initializeSocket(roomId) {
             try {
                 const socket = await this.$root.socketManager.getSocket();
+                if (this.roomId !== roomId) return;
                 this.setupSocketListeners(socket);
                 
                 // 使用传入的roomId参数而不是计算属性
@@ -331,19 +345,19 @@ export default {
             // 先清理旧的监听器，防止重复绑定
             this.cleanupSocketListeners(socket);
             
-            // 设置SocketManager的连接状态回调
-            this.$root.socketManager.onConnectionChange = (isConnected) => {
-                if (!isConnected) {
-                    console.log('与服务器断开连接');
-                    this.addMessage('与服务器断开连接', 'error');
-                }
-                // 连接恢复时的处理逻辑可以在这里添加
+            this.onAuthenticated = () => {
+                if (!this.roomId) return;
+                this.$root.gameStore.clearSelection();
+                socket.emit('join-game', { roomId: this.roomId });
             };
-            
+            socket.on('authenticated', this.onAuthenticated);
+            socket.on('disconnect', this.onDisconnect);
+            socket.on('game-reset', this.onReset);
+
             // 只监听游戏相关的事件
             // 成功加入游戏
             socket.on('joined-game', (data) => {
-                console.log('成功加入游戏:', data);
+                this.joined = true;
                 this.addMessage('成功加入游戏', 'success');
                 if (data.players) {
                     this.$root.gameStore.updatePlayers(data.players);
@@ -356,12 +370,12 @@ export default {
             // 加入失败
             socket.on('join-failed', (data) => {
                 alert(`加入游戏失败: ${data.reason}`);
-                this.backToRooms();
+                this.backToRooms(false);
             });
             
             // 房间信息更新
             socket.on('room-info', (roomInfo) => {
-                console.log('房间信息:', roomInfo);
+                this.maxPlayers = roomInfo.maxPlayers;
                 this.$root.gameStore.updateRoomInfo(roomInfo);
             });
             
@@ -406,16 +420,38 @@ export default {
                 socket.off('game-over');
             }
             
-            // 清理SocketManager的回调
-            if (this.$root.socketManager) {
-                this.$root.socketManager.onConnectionChange = null;
+            if (socket) {
+                if (this.onAuthenticated) socket.off('authenticated', this.onAuthenticated);
+                socket.off('disconnect', this.onDisconnect);
+                socket.off('game-reset', this.onReset);
             }
         },
-        
+
+        onDisconnect() {
+            this.joined = false;
+            this.$root.gameStore.isMyTurn = false;
+            const replaced = this.$root.socketManager.sessionReplaced;
+            this.addMessage(replaced ? '已在其他窗口登录，本窗口已断开' : '连接中断，60 秒内重连可恢复座位', 'error');
+        },
+
+        onReset() {
+            this.$root.gameStore.resetGameState();
+        },
+
+        gameSocket() {
+            const socket = this.$root.socketManager.socket;
+            if (!this.joined || !socket?.connected) throw new Error('尚未恢复房间连接');
+            return socket;
+        },
+
         // 游戏操作方法
+        configureBot(operation, botId, difficulty) {
+            if (this.joined) this.gameSocket().emit('configure-bot', { operation, botId, difficulty });
+        },
+
         async toggleReady() {
             try {
-                const socket = await this.$root.socketManager.getSocket();
+                const socket = this.gameSocket();
                 socket.emit('player-ready', { ready: !this.isReady });
             } catch (error) {
                 console.error('切换准备状态失败:', error);
@@ -425,7 +461,7 @@ export default {
         
         async startGame() {
             try {
-                const socket = await this.$root.socketManager.getSocket();
+                const socket = this.gameSocket();
                 socket.emit('start-game');
                 this.addMessage('正在开始游戏...', 'info');
             } catch (error) {
@@ -436,7 +472,7 @@ export default {
         
         async startSinglePlayerGame() {
             try {
-                const socket = await this.$root.socketManager.getSocket();
+                const socket = this.gameSocket();
                 socket.emit('start-single-player');
                 this.addMessage('正在开始单人游戏...', 'info');
             } catch (error) {
@@ -446,10 +482,6 @@ export default {
         },
         
         // 卡片操作
-        isCardSelected(index) {
-            return this.$root.gameStore.selectedCards.includes(index);
-        },
-        
         toggleCardSelection(index) {
             this.$root.gameStore.toggleCardSelection(index);
         },
@@ -463,7 +495,7 @@ export default {
             }
             
             try {
-                const socket = await this.$root.socketManager.getSocket();
+                const socket = this.gameSocket();
                 socket.emit('game-action', {
                     action: 'play',
                     params: { index: selectedCards[0] + 1 }
@@ -483,7 +515,7 @@ export default {
             }
             
             try {
-                const socket = await this.$root.socketManager.getSocket();
+                const socket = this.gameSocket();
                 socket.emit('game-action', {
                     action: 'change',
                     params: { index: selectedCards[0] + 1 }
@@ -502,9 +534,12 @@ export default {
                 return;
             }
             
+            this.swapCards(...selectedCards);
+        },
+
+        swapCards(index1, index2) {
             try {
-                const socket = await this.$root.socketManager.getSocket();
-                const [index1, index2] = selectedCards.sort((a, b) => a - b);
+                const socket = this.gameSocket();
                 socket.emit('game-action', {
                     action: 'swap',
                     params: [String(index1 + 1), String(index2 + 1)]
@@ -518,7 +553,7 @@ export default {
         
         async performJudgment() {
             try {
-                const socket = await this.$root.socketManager.getSocket();
+                const socket = this.gameSocket();
                 socket.emit('game-action', {
                     action: 'judgment',
                     params: { isLog: true }
@@ -532,7 +567,7 @@ export default {
         async settleGame() {
             if (confirm('确定要结算游戏吗？结算后将结束当前回合。')) {
                 try {
-                    const socket = await this.$root.socketManager.getSocket();
+                    const socket = this.gameSocket();
                     socket.emit('game-action', {
                         action: 'settle',
                         params: {}
@@ -546,17 +581,23 @@ export default {
         
         // 导航方法
         leaveGame() {
-            if (confirm('确定要退出游戏吗？')) {
-                this.$root.gameStore.leaveRoom();
+            if (confirm(this.gamePhase === 'playing' ? '退出后将按当前手牌结算，确定退出吗？' : '确定要退出房间吗？')) {
                 this.backToRooms();
             }
         },
         
         playAgain() {
-            window.location.reload();
+            if (this.joined) this.gameSocket().emit('restart-game');
         },
         
-        backToRooms() {
+        exitRoom(leave = true) {
+            const socket = this.$root.socketManager.socket;
+            if (leave && socket?.connected) socket.emit('leave-room');
+            this.$root.gameStore.leaveRoom();
+        },
+
+        backToRooms(leave = true) {
+            this.exitRoom(leave);
             this.$root.currentView = 'Rooms';
             this.$root.gameRoomId = null;
             history.pushState(null, '', '/rooms');
@@ -575,6 +616,13 @@ export default {
         
         setupKeyboardShortcuts() {
             this.keydownHandler = (event) => {
+                if (document.querySelector('.deck-dialog[open]')) return;
+                const tiles = this.$refs.tiles;
+                if (tiles?.drag) {
+                    if (event.key === 'Escape') tiles.cancel();
+                    return;
+                }
+                if (event.target.closest?.('input, select, textarea, .deck-pile')) return;
                 // ESC键取消选择
                 if (event.key === 'Escape') {
                     this.$root.gameStore.clearSelection();

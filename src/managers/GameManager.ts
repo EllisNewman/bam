@@ -52,13 +52,13 @@ export class GameManager {
         const rooms: RoomInfo[] = [];
         
         this.rooms.forEach((room, roomId) => {
-            const status = room.status == 'full' ? 'full' : 
-                            room.status == 'playing' ? 'playing' : 'waiting';
+            const status = room.status === 'waiting' && room.getPlayerCount() >= room.maxPlayers
+                ? 'full' : room.status;
             
             rooms.push({
                 id: roomId,
                 name: room.roomName,
-                players: room.getPlayers(),
+                players: room.getPlayerCount(),
                 playersCnt: room.getPlayerCount(),
                 maxPlayers: room.maxPlayers,
                 status: status,
