@@ -31,6 +31,8 @@ export class GameActionHandler {
             game.apply(playerIndex, action, params);
             const player = game.getPlayer(playerIndex);
             
+            if (action === 'swap' || action === 'sort') return { success: true, shouldBroadcast: true };
+
             if (action === 'judgment') {
                 const names = player.combination.map(match => match.symbol).join('、');
                 return {
@@ -55,14 +57,15 @@ export class GameActionHandler {
         } else {
             return {
                 success: false,
-                message: `无法执行${action}操作`
+                message: action === 'sort' ? '无法移动到该位置' :
+                    action === 'swap' ? '无法交换这两张牌' : `无法执行${action}操作`
             };
         }
     }
 
     // 统一的动作处理入口
     static handleAction(game: GameCore, playerIndex: number, action: string, params: any): ActionResult {
-        if (!['play', 'change', 'swap', 'judgment', 'settle'].includes(action)) {
+        if (!['play', 'change', 'swap', 'sort', 'judgment', 'settle'].includes(action)) {
             return { success: false, message: '无效操作' };
         }
         if (((action === 'play' || action === 'change') && !Number.isInteger(params?.index)) ||

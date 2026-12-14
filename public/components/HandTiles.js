@@ -1,13 +1,14 @@
 export default {
     props: ['hand', 'enabled', 'selected'],
-    emits: ['toggle', 'swap'],
-    data() { return { drag: null }; },
+    emits: ['toggle', 'sort'],
+    data() { return { drag: null, pending: null }; },
     computed: {
         preview() {
             const cards = this.hand.slice();
-            if (this.drag?.active && this.drag.target >= 0) {
-                const { from, target } = this.drag;
-                [cards[from], cards[target]] = [cards[target], cards[from]];
+            const move = this.drag?.active ? this.drag : this.pending;
+            if (move && move.target >= 0) {
+                const [tile] = cards.splice(move.from, 1);
+                cards.splice(move.target, 0, tile);
             }
             return cards;
         }
@@ -23,7 +24,7 @@ export default {
     },
     methods: {
         begin(e, from) {
-            if (!this.enabled || !e.isPrimary || e.button !== 0 || this.drag) return;
+            if (!this.enabled || !e.isPrimary || e.button !== 0 || this.drag || this.pending) return;
             e.currentTarget.setPointerCapture(e.pointerId);
             this.drag = { id: e.pointerId, from, target: -1, active: false, x: e.clientX, y: e.clientY };
         },
@@ -34,8 +35,25 @@ export default {
             d.active = true;
             d.x = e.clientX;
             d.y = e.clientY;
-            const tile = document.elementFromPoint(d.x, d.y)?.closest('[data-seat]');
-            d.target = tile && this.$refs.row.contains(tile) ? Number(tile.dataset.seat) : -1;
+            d.target = this.targetAt(d.x, d.y, d.from);
+        },
+        targetAt(x, y, from) {
+            // 以固定牌位命中，预览只改牌面。落在间隙时按移除原牌后的插入位置计算。
+            const row = this.$refs.row;
+            const bounds = row.getBoundingClientRect();
+            if (x < bounds.left || x > bounds.right || y < bounds.top || y > bounds.bottom) return -1;
+            const slots = Array.from(row.querySelectorAll('[data-seat]'), el => el.getBoundingClientRect());
+            const gap = Number.parseFloat(getComputedStyle(row).rowGap) || 0;
+            for (let i = 0; i < slots.length; i++) {
+                const slot = slots[i];
+                if (y > slot.bottom + gap / 2) continue;
+                if (x < slot.left) return from < i ? i - 1 : i;
+                if (x <= slot.right) return i;
+                if (i === slots.length - 1 || slots[i + 1].top > slot.bottom) {
+                    return from > i ? i + 1 : i;
+                }
+            }
+            return -1;
         },
         end(e) {
             const d = this.drag;
@@ -44,26 +62,31 @@ export default {
             this.cancel();
             if (!this.enabled) return;
             if (!d.active) this.$emit('toggle', d.from);
-            else if (d.target >= 0 && d.target !== d.from) this.$emit('swap', d.from, d.target);
+            else if (d.target >= 0 && d.target !== d.from) {
+                // 在服务端回传新手牌前保持预览，避免先跳回旧顺序。
+                this.pending = { from: d.from, target: d.target };
+                this.$emit('sort', d.from, d.target);
+            }
         },
         cancel() {
             this.drag = null;
+            this.pending = null;
         }
     },
     template: `
         <div class="hand-area">
-            <h4>我的手牌 <small v-if="enabled">拖动两张牌互换位置，或点选后交换</small></h4>
+            <h4>我的手牌 <small v-if="enabled">拖动插入排序，或点选两张交换</small></h4>
             <div ref="row" class="cards-container" :class="{ dragging: drag?.active }">
                 <div v-if="!hand.length" class="no-cards">暂无手牌</div>
                 <button v-for="(card, index) in preview" :key="index" type="button"
                     class="card" :data-seat="index" :disabled="!enabled"
+                    :aria-label="'第 ' + (index + 1) + ' 张 ' + card.symbol"
                     :aria-pressed="selected.includes(index)"
-                    :class="{ selected: selected.includes(index), origin: drag?.active && drag.from === index,
+                    :class="{ selected: !drag?.active && selected.includes(index), origin: drag?.active && drag.from === index,
                         destination: drag?.active && drag.target === index && drag.from !== index }"
                     @pointerdown="begin($event, index)" @pointermove="move" @pointerup="end"
-                    @pointercancel="cancel" @lostpointercapture="cancel"
+                    @pointercancel="cancel" @lostpointercapture="drag && cancel()"
                     @click="$event.detail === 0 && !$event.pointerType && $emit('toggle', index)">
-                    <span class="card-index">{{ index + 1 }}</span>
                     <span class="card-symbol">{{ card.symbol }}</span>
                 </button>
                 <span v-if="drag?.active" aria-hidden="true" class="tile-ghost"

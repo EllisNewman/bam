@@ -2,6 +2,7 @@ export type Difficulty = 1 | 2 | 3 | 4 | 5;
 
 export type BotAction =
     | { action: 'change' | 'play'; params: { index: number } }
+    | { action: 'sort'; params: { from: number; to: number } }
     | { action: 'swap'; params: [string, string] }
     | { action: 'settle' | 'judgment'; params: {} };
 

@@ -145,6 +145,7 @@ body {
 }
 
 .player-name {
+    overflow-wrap: anywhere;
     font-weight: bold;
     margin-bottom: 5px;
     display: flex;
@@ -426,21 +427,31 @@ body {
     padding: 20px;
 }
 
-.card {
-    background: white;
-    border: 2px solid #e2e8f0;
-    border-radius: 8px;
-    padding: 10px;
-    min-width: 60px;
-    text-align: center;
-    cursor: pointer;
-    transition: all 0.3s ease;
-    position: relative;
+.hand-area {
+    --tile-width: clamp(62px, 5.25vw, 72px);
 }
 
-.card:hover {
+.card, .tile-ghost {
+    width: var(--tile-width);
+    aspect-ratio: 5 / 7;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 2px solid #cdd8db;
+    border-radius: 9px;
+    background: linear-gradient(#fff, #fafbf4);
+    box-shadow: inset 0 -4px #e5e9df, 0 3px #99afa9, 0 5px 7px #24373d18;
+}
+
+.card {
+    touch-action: none;
+    user-select: none;
+    cursor: pointer;
+    transition: transform .15s ease, border-color .15s ease;
+}
+
+.card:enabled:hover {
     border-color: #667eea;
-    transform: translateY(-5px);
 }
 
 .card.selected {
@@ -450,26 +461,11 @@ body {
     box-shadow: 0 5px 15px rgba(72, 187, 120, 0.3);
 }
 
-.card-index {
-    position: absolute;
-    top: -8px;
-    left: -8px;
-    background: #667eea;
-    color: white;
-    width: 20px;
-    height: 20px;
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 0.7rem;
+.card-symbol, .tile-ghost {
+    font-size: calc(var(--tile-width) * .48);
     font-weight: bold;
-}
-
-.card-symbol {
-    font-size: 1.2rem;
-    font-weight: bold;
-    color: #333;
+    color: #24364a;
+    pointer-events: none;
 }
 
 /* 操作面板 */
@@ -530,37 +526,53 @@ body {
 
 .finish-content {
     text-align: center;
-    max-width: 500px;
+    width: min(100%, 820px);
+    color: #24364a;
 }
 
-.finish-content h2 {
-    color: #333;
-    margin-bottom: 30px;
-    font-size: 2rem;
-}
-
-.final-scores {
-    background: #f7fafc;
-    border-radius: 8px;
-    padding: 20px;
-    margin-bottom: 30px;
-}
-
+.finish-content h2 { font-size: 1.8rem; }
+.result-note, .result-names { color: #53657b; font-size: .875rem; }
+.result-note { margin: 8px 0 20px; }
+.final-scores { display: grid; gap: 12px; margin-bottom: 22px; }
 .score-item {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 10px;
-    margin-bottom: 10px;
+    text-align: left;
     background: white;
-    border-radius: 6px;
-    border: 2px solid #e2e8f0;
+    border: 1px solid #dbe3ee;
+    border-radius: 12px;
+    padding: clamp(10px, 2vw, 18px);
+    min-width: 0;
 }
-
-.score-item.winner {
-    border-color: #48bb78;
-    background: #f0fff4;
+.score-item.winner { border-color: #91aaec; background: #f5f8ff; }
+.result-header, .result-hand {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.result-header strong { overflow-wrap: anywhere; }
+.result-rank { font-size: .88rem; color: #53657b; }
+.result-badge { background: #4458ad; color: white; border-radius: 5px; padding: 2px 7px; font-size: .8rem; }
+.result-score { margin-left: auto; font-size: 1.15rem; font-weight: 700; }
+.result-hand { margin: 10px 0; gap: 6px 3px; }
+.result-group { display: inline-flex; gap: 3px; padding: 4px 2px; }
+.result-group.matched {
+    border-radius: 7px;
+    background: #d9f6e9;
+    box-shadow: inset 0 0 0 2px #17805b;
+    padding-inline: 5px;
+    color: #09543b;
+}
+.result-tile {
+    display: grid;
+    place-items: center;
+    width: clamp(25px, 4vw, 38px);
+    aspect-ratio: 5 / 7;
+    background: #fffef8;
+    border: 1px solid #ced8df;
+    border-radius: 5px;
+    box-shadow: inset 0 -3px #e5e9df;
     font-weight: bold;
+    font-size: clamp(16px, 2vw, 21px);
 }
 
 .finish-actions {
@@ -711,7 +723,10 @@ body {
         width: 100%;
     }
     
+    .hand-area { --tile-width: clamp(48px, 15vw, 64px); }
+
     .cards-container {
+        gap: 12px 7px;
         justify-content: center;
     }
 }
@@ -733,6 +748,7 @@ body {
 }
 
 .bot-row + .bot-row { margin-top: 10px; }
+.bot-row span { overflow-wrap: anywhere; }
 .bot-row button, .bot-row select {
     font: inherit;
     padding: 6px 10px;
@@ -745,9 +761,9 @@ body {
 .bot-row .bot-remove { color: #a33a3a; }
 .bot-row button:disabled { opacity: .5; cursor: default; }
 
-.hand-area .card { touch-action: none; user-select: none; cursor: grab; }
 .hand-area .card:disabled { cursor: default; }
-.hand-area .dragging .card { transform: none; transition: none; cursor: grabbing; }
+.hand-area .dragging { cursor: pointer; }
+.hand-area .dragging .card { transform: none; transition: none; }
 .hand-area .card.origin { border: 2px dashed #667eea; background: #eef2ff; }
 .hand-area .card.destination { border-color: #15835b; background: #dcfce7; }
 .tile-ghost {
@@ -761,5 +777,4 @@ body {
     border-radius: 8px;
     border: 2px solid #667eea;
     box-shadow: 0 6px 14px #1e293b33;
-    font-size: 20px;
 }

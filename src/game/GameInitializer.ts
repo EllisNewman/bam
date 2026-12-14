@@ -30,6 +30,7 @@ export class GameInitializer {
         const ruleEngine = new RuleEngine();
         ruleEngine.register(PlayerTileRules.PlayTileRule);
         ruleEngine.register(PlayerTileRules.SwapTileRule);
+        ruleEngine.register(PlayerTileRules.SortTileRule);
         ruleEngine.register(TurnManageRule.NextTurnRule);
         ruleEngine.register(PlayerTileRules.DrawTileRule);
         ruleEngine.register(PlayerTileRules.ChangeTileRule);

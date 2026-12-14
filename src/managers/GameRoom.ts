@@ -5,6 +5,7 @@ import { GameCore } from '../game/GameCore';
 import { GameActionHandler } from '../game/GameActionHandler';
 import { defaultMode, GameMode } from '../scoring/GameMode';
 import { BotStrategy, Difficulty } from '../bots/BotStrategy';
+import { studentNameMap } from '../data/students';
 import { NameBot } from '../bots/NameBot';
 import { runBotTurn } from '../bots/BotTurn';
 import { Tile } from '../Tile';
@@ -73,9 +74,13 @@ export class GameRoom {
         if (!difficulty || ![1, 2, 3, 4, 5].includes(difficulty)) return reject('请选择 1～5 级难度');
         if (operation === 'add') {
             if (this.players.size >= this.maxPlayers) return reject('房间已满');
+            const taken = new Set([...this.players.values()].map(player => player.name));
+            const names = [...studentNameMap.keys()].map(name => name + '[BOT]').filter(name => !taken.has(name));
+            if (!names.length) return reject('暂无可用的 Bot 名称');
+            const name = names[Math.floor(Math.random() * names.length)];
             const id = 'bot-' + ++this.botSerial;
             this.bots.set(id, difficulty as Difficulty);
-            if (!this.addPlayer(id, 'Bot ' + this.botSerial)) {
+            if (!this.addPlayer(id, name)) {
                 this.bots.delete(id);
                 return reject('无法添加 Bot');
             }
@@ -95,6 +100,7 @@ export class GameRoom {
         const id = [...this.bots.keys()].find(key => this.players.get(key) === player);
         if (!id) return;
         const difficulty = this.bots.get(id)!;
+        const thinkingMs = 1000 + Math.floor(Math.random() * 2001);
         this.botTimer = setTimeout(() => {
             this.botTimer = undefined;
             if (this.status !== 'playing' || this.isEmpty() || this.gameCore.gameState !== state ||
@@ -107,7 +113,7 @@ export class GameRoom {
                 opponentsRemaining: state.players.filter(p => p !== player && !p.isFinished).length,
                 evaluate: hand => calculateScore(executeNameJudgment(hand.map(c => new Tile(c))).matches, this.mode.scoring)
             }, move => this.handleAction(id, move.action, move.params));
-        }, 450);
+        }, thinkingMs);
     }
 
     // 获取玩家
@@ -309,6 +315,11 @@ export class GameRoom {
                 handCount: player.hand?.length || 0,
                 isCurrentTurn: this.status === 'playing' && playerIndex === this.gameCore.gameState.currentPlayerIndex,
                 isWinner: winners.includes(playerIndex),
+                ...(this.status === 'finished' ? {
+                    finalHand: player.hand.map(tile => tile.symbol),
+                    matches: player.combination.map(({ name, startIndex, endIndex }) =>
+                        ({ name, startIndex, endIndex }))
+                } : {}),
                 isSelf: userId === requestingUserId,
                 isOnline: this.bots.has(userId) || this.userSockets.has(userId),
                 botId: this.bots.has(userId) ? userId : undefined,

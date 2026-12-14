@@ -33,6 +33,25 @@ export const PlayTileRule: Rule = {
     }
 };
 
+// from、to 都是从 1 开始的位置，to 表示移动后的最终位置。
+export const SortTileRule: Rule = {
+    name: 'SortTileRule',
+
+    canApply(state, index, action, params) {
+        if (action !== 'sort' || !params) return false;
+        const { from, to } = params;
+        const length = state.players[index].hand.length;
+        return from !== to && [from, to].every(i => Number.isInteger(i) && i >= 1 && i <= length);
+    },
+
+    apply(state, index, action, params) {
+        if (!this.canApply(state, index, action, params)) return;
+        const hand = state.players[index].hand;
+        const [tile] = hand.splice(params.from - 1, 1);
+        hand.splice(params.to - 1, 0, tile);
+    }
+};
+
 export const SwapTileRule: Rule = {
     name: "SwapTileRule",
 
@@ -183,7 +202,7 @@ export const ChangeTileRule: Rule = {
 };
 
 // 姓名判定相关接口
-interface NameMatch extends Tile {
+export interface NameMatch extends Tile {
     name: string;
     student: Student;
     school: string;

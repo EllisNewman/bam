@@ -51,6 +51,8 @@ export interface PlayerInfo {
     isReady: boolean;
     isHost: boolean;
     isWinner: boolean;
+    finalHand?: string[];
+    matches?: Array<{ name: string; startIndex: number; endIndex: number }>;
     botId?: string;
     difficulty?: number;
 }

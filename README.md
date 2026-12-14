@@ -20,8 +20,12 @@ src/
 │   ├── UserSessionManager.ts  # 用户会话管理
 │   ├── GameManager.ts         # 游戏房间管理器
 │   └── GameRoom.ts           # 游戏房间（网络层）
+├── bots/                      # 可替换的回合策略和执行器
+├── scoring/                   # 计分及胜者判定
+├── rule/                      # 牌面、回合和计分规则
 ├── game/                      # 🎮 游戏核心逻辑层
 │   ├── GameCore.ts           # 游戏核心逻辑
+│   ├── DeckSummary.ts        # 按玩家视角推算牌堆候选
 │   ├── GameInitializer.ts    # 游戏初始化逻辑
 │   └── GameActionHandler.ts  # 游戏动作处理器
 ├── handlers/                  # 🔧 处理器层
@@ -84,20 +88,34 @@ Events   (网络层)   (游戏逻辑)
 
 #### 命令行运行
 
+使用 Node.js 22，在项目根目录运行。新 Web 功能使用 `src/server.ts`。`npm start` 是命令行版本，`npm run start:web` 是旧服务端。
+
 ```bash
 # 使用新架构
 npm run start:server
 # 开发热重载
 npm run dev:server
-
-# 使用旧版本（仍可用）
-npx ts-node src/web-server.ts
 ```
+
+在服务终端按 Ctrl+C 停止。端口示例仅用于启动，不表示已有服务运行。本机默认使用 `http://localhost:3000/rooms`。如端口已占用，macOS 或 Linux 可用 `HOST=0.0.0.0 PORT=43129 npm run start:server` 在局域网启动，其他设备访问 `http://主机局域网IP:43129/rooms`。所有玩家需连接同一实例，重启会清空内存中的对局。仅本机使用时可指定 `HOST=127.0.0.1`。
+
+### 对局操作
+
+在大厅建房，可独自开局、配置 Bot 或等好友准备。首页的单人快捷入口仍是占位提示。对局中可拖拽插入手牌或点选两张交换、点击牌堆查看剩余候选、查看全员出牌和本人的判定预览。终局按分数降序展示最终手牌和实际计分区间。具体见 [规则](Rules.md) 与 [界面说明](public/README-Vue.md)。
+
+### 验证与维护
+
+```bash
+node node_modules/typescript/bin/tsc --noEmit
+npm test
+```
+
+自动化测试覆盖回合与排序、牌堆估算、结算与重连、Bot 决策和等待时间。测试使用内存房间，浏览器交互需另行验证。具体步骤见 [前端验收清单](public/README-Vue.md#对局回归清单)。
 
 ### 📋 TODO
 
 - [x] 添加游戏规则与房间生命周期测试（Node.js 22，运行 `npm test`）
-- [ ] 添加API文档
+- [x] [客户端通信接口](客户端通信接口.md) 和 [服务端通信接口](服务端通信接口.md)
 - [ ] 优化错误处理
 - [ ] 添加日志系统
 
@@ -110,7 +128,7 @@ npx ts-node src/web-server.ts
 
 ### 人机对局
 
-运行 `npm run start:server` 后打开 http://localhost:3000/rooms 创建房间。房主在等待页点击「＋ 添加 Bot」，选择每个电脑玩家的难度。只有一名真人时可直接开始，有其他真人时需要他们准备。房间最多四个座位，Bot 占用普通座位，默认 3 级。
+运行 `npm run start:server` 后打开 http://localhost:3000/rooms 创建房间。房主在等待页点击「＋ 添加 Bot」，选择每个电脑玩家的难度。只有一名真人时可直接开始，有其他真人时需要他们准备。房间最多四个座位，Bot 占用普通座位，默认 3 级。Bot 从学生名单随机取名并追加 `[BOT]`，同房添加时避免重名。每回合等待 1～3 秒再行动。
 
 | 难度 | 决策方式 |
 | --- | --- |
@@ -122,4 +140,4 @@ npx ts-node src/web-server.ts
 
 默认策略在没有未结算对手、没有可舍弃的牌、牌堆剩余不超过一张或预览达到 150 分时结算。高等级使用启发式搜索，不保证最优解。
 
-实现 `src/bots/BotStrategy.ts` 的 `plan(view)` 并作为 GameRoom 第五个构造参数注入，即可替换默认的 NameBot。策略同步返回单回合操作数组，索引从 1 开始，交换使用两个字符串。输入仅含自己手牌的副本、公开的回合信息、难度及模拟计分函数。操作通过与真人相同的服务端校验。每回合最多尝试 40 个动作，遇到非法操作、异常或没有结束动作时尝试结算。
+实现 `src/bots/BotStrategy.ts` 的 `plan(view)` 并作为 GameRoom 第五个构造参数注入，即可替换默认的 NameBot。策略同步返回单回合操作数组，索引从 1 开始，交换使用两个字符串，插入排序使用数字位置 from 和 to。输入仅含自己手牌的副本、公开的回合信息、难度及模拟计分函数。操作通过与真人相同的服务端校验。每回合最多尝试 40 个动作，遇到非法操作、异常或没有结束动作时尝试结算。

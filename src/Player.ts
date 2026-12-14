@@ -1,11 +1,13 @@
 import { Tile } from "./Tile";
 
+import type { NameMatch } from './rule/PlayerTileActionRule';
+
 export class Player {
     name: string;
     hand: Tile[];
     score: number;
     MAX_HAND: number = 11;
-    combination: Tile[];
+    combination: NameMatch[];
     isFinished: boolean;
     isControllable: boolean;
     roomReadyStatus: boolean;

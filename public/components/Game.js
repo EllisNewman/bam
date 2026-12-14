@@ -158,7 +158,7 @@ export default {
                         <!-- 手牌区域 -->
                         <hand-tiles ref="tiles" :hand="myHand" :selected="$root.gameStore.selectedCards"
                             :enabled="joined && $root.gameStore.isMyTurn"
-                            @toggle="toggleCardSelection" @swap="swapCards"></hand-tiles>
+                            @toggle="toggleCardSelection" @sort="sortCards"></hand-tiles>
 
                         <!-- 操作面板 -->
                         <div class="action-panel">
@@ -204,16 +204,27 @@ export default {
                     <div v-else-if="gamePhase === 'finished'" class="game-finished">
                         <div class="finish-content">
                             <h2>游戏结束</h2>
+                            <p class="result-note">按得分从高到低排列 · 绿色框标出计分姓名</p>
                             <div class="final-scores">
-                                <div 
-                                    v-for="(player, seat) in players"
-                                    :key="seat"
-                                    class="score-item"
-                                    :class="{ winner: player.isWinner }"
-                                >
-                                    <span>{{ player.name }}{{ player.isWinner ? " · 获胜" : "" }}</span>
-                                    <span>{{ player.score }}分</span>
-                                </div>
+                                <article v-for="player in standings" :key="player.seat"
+                                    class="score-item" :class="{ winner: player.isWinner }">
+                                    <header class="result-header">
+                                        <span class="result-rank">第 {{ player.rank }} 名</span>
+                                        <strong>{{ player.name }}{{ player.isSelf ? '（你）' : '' }}</strong>
+                                        <span v-if="player.isWinner" class="result-badge">获胜</span>
+                                        <span class="result-score">{{ player.score }} 分</span>
+                                    </header>
+                                    <div class="result-hand" aria-label="最终手牌">
+                                        <span v-for="group in player.groups" :key="group.start"
+                                            class="result-group" :class="{ matched: group.name }"
+                                            :title="group.name">
+                                            <span class="result-tile" v-for="(symbol, i) in group.tiles" :key="i">{{ symbol }}</span>
+                                        </span>
+                                    </div>
+                                    <p class="result-names">{{ player.matches?.length
+                                        ? '计分姓名：' + player.matches.map(m => m.name).join('、')
+                                        : '未组成计分姓名' }}</p>
+                                </article>
                             </div>
                             <div class="finish-actions">
                                 <button v-if="isRoomHost" @click="playAgain" class="play-again-btn">再来一局</button>
@@ -264,6 +275,24 @@ export default {
         messages() { return this.$root.gameStore.messages; },
         
         // 计算属性
+        standings() {
+            const rows = this.players.map((player, seat) => ({ ...player, seat }));
+            rows.sort((a, b) => b.score - a.score || a.seat - b.seat);
+            let rank = 0;
+            return rows.map((player, index) => {
+                if (!index || player.score !== rows[index - 1].score) rank = index + 1;
+                const hand = player.finalHand ?? [];
+                const groups = [];
+                for (let start = 0; start < hand.length;) {
+                    const match = player.matches?.find(m => m.startIndex === start);
+                    const end = match ? match.endIndex + 1 : start + 1;
+                    groups.push({ start, name: match?.name, tiles: hand.slice(start, end) });
+                    start = end;
+                }
+                return { ...player, rank, groups };
+            });
+        },
+
         currentPlayerTurnText() {
             if (this.gamePhase === 'finished') {
                 return '游戏已结束';
@@ -393,6 +422,7 @@ export default {
             
             // 游戏消息
             socket.on('message', (data) => {
+                if (data.type === 'error') this.$refs.tiles?.cancel();
                 this.addMessage(data.text, data.type);
             });
             
@@ -527,6 +557,19 @@ export default {
             }
         },
         
+        sortCards(from, to) {
+            try {
+                this.gameSocket().emit('game-action', {
+                    action: 'sort',
+                    params: { from: from + 1, to: to + 1 }
+                });
+                this.$root.gameStore.clearSelection();
+            } catch {
+                this.$refs.tiles?.cancel();
+                this.addMessage('移动失败，请重试', 'error');
+            }
+        },
+
         async swapSelectedCards() {
             const selectedCards = this.$root.gameStore.selectedCards;
             if (selectedCards.length !== 2) {

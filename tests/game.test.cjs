@@ -221,3 +221,89 @@ test('牌堆候选不因对手与牌堆交换隐藏牌而改变，单人剩余�
     const {deckCount,deckSummary} = solo.gameCore.getSerializableGameState();
     assert.equal(deckSummary.candidates.reduce((n,c)=>n+c.max,0),deckCount);
 });
+
+test('成功交换更新本人牌序，不给本人和其他玩家发消息，错误仍私发', () => {
+    const {room, events} = start('ab');
+    room.getPlayer('a').hand = hand('アイ');
+    delete events.a.message;
+    delete events.b.message;
+    assert.ok(room.handleAction('a', 'swap', ['1','2']));
+    assert.deepEqual(events.a['game-state-update'].currentPlayer.hand, [{symbol:'イ'}, {symbol:'ア'}]);
+    assert.equal(events.a.message, undefined);
+    assert.equal(events.b.message, undefined);
+    assert.equal(room.handleAction('a','swap',['1','30']),false);
+    assert.equal(events.a.message.type, 'error');
+    assert.equal(events.b.message, undefined);
+});
+
+test('仅终局公开最终牌序与计分位置，重连保留，续局清除', () => {
+    const { room, events } = start('ab');
+    const visible = () => room.getPlayersInfo('b');
+    room.getPlayer('a').hand = hand('アアルアルツ');
+    room.handleAction('a', 'settle');
+    for (const player of visible()) {
+        assert.ok(!('finalHand' in player));
+        assert.ok(!('matches' in player));
+    }
+    room.getPlayer('b').hand = hand('アア');
+    room.handleAction('b', 'settle');
+    const [a,b] = events.b['players-update'];
+    assert.deepEqual(a.finalHand, [...'アアルアルツ']);
+    assert.deepEqual(a.matches, [
+        {name:'アル',startIndex:1,endIndex:2},
+        {name:'アル',startIndex:3,endIndex:4}
+    ]);
+    assert.deepEqual(b.matches, []);
+    assert.deepEqual(visible()[0].matches, a.matches);
+    room.restart('a');
+    assert.ok(visible().every(p => !p.finalHand && !p.matches));
+});
+
+test('主动退出保留结算手牌，牌堆耗尽时最后摸到的牌参与高亮', () => {
+    const { room } = start('ab');
+    room.getPlayer('b').hand = hand('ヒナタ');
+    room.leave('b');
+    room.getPlayer('a').hand = hand('イア');
+    room.gameCore.gameState.deck = hand('ル');
+    room.handleAction('a', 'play', {index:1});
+    const [a,b] = room.getPlayersInfo('a');
+    assert.deepEqual(a.finalHand, [...'アル']);
+    assert.equal(a.matches[0].name, 'アル');
+    assert.deepEqual(b.finalHand, [...'ヒナタ']);
+    assert.equal(b.matches[0].endIndex, 2);
+});
+
+test('sort 移动单牌，保留中间牌的顺序，不发消息或结束回合', () => {
+    const {room, events} = start('ab');
+    const player = room.getPlayer('a');
+    player.hand = hand('アイウエオ');
+    const original = [...player.hand];
+    const {deck, round} = room.gameCore.gameState;
+    const count = deck.length;
+    delete events.a.message;
+    delete events.b.message;
+    for (const [from,to,order] of [[5,2,'アオイウエ'],[2,5,'アイウエオ'],[1,5,'イウエオア'],[5,1,'アイウエオ']]) {
+        assert.ok(room.handleAction('a','sort',{from,to}));
+        assert.equal(player.hand.map(t=>t.symbol).join(''), order);
+        assert.deepEqual(events.a['game-state-update'].currentPlayer.hand.map(t=>t.symbol), [...order]);
+        assert.ok(room.gameCore.isCurrentPlayer(0));
+        assert.equal(room.gameCore.gameState.round,round);
+        assert.equal(deck.length,count);
+        assert.equal(events.a.message,undefined);
+        assert.equal(events.b.message,undefined);
+    }
+    assert.ok(original.every((tile,i)=>tile === player.hand[i]));
+    assert.ok(room.handleAction('a','swap',['5','2']));
+    assert.equal(player.hand.map(t=>t.symbol).join(''),'アオウエイ');
+});
+
+test('sort 拒绝越界、同位、非整数、非本人回合，不修改手牌', () => {
+    const {room} = start('ab');
+    const original = [...room.getPlayer('a').hand];
+    for (const params of [undefined,{}, {from:0,to:1},{from:1,to:12},{from:1,to:1},
+        {from:'5',to:2},{from:1,to:2.5}]) {
+        assert.equal(room.handleAction('a','sort',params),false);
+    }
+    assert.equal(room.handleAction('b','sort',{from:5,to:2}),false);
+    assert.deepEqual(room.getPlayer('a').hand,original);
+});

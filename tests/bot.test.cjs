@@ -13,7 +13,7 @@ function setup(t, strategy) {
     };
     join('host');
     const add = difficulty => room.configureBot('host', { operation: 'add', difficulty });
-    return { room, join, add, tick: () => t.mock.timers.tick(500) };
+    return { room, join, add, tick: () => t.mock.timers.tick(3000) };
 }
 
 test('仅等待中的房主可以管理 Bot，不能挤占真人座位或超过四人', t => {
@@ -97,5 +97,38 @@ for (const [level, cards, score] of [[1,'アアア',0],[2,'アル',30],[3,'ル�
         tick();
         assert.equal(room.status,'finished');
         assert.ok(room.getPlayer('bot-1').score >= score);
+    });
+}
+
+test('Bot 使用不重复的学生名和 [BOT] 后缀，续局不改名', t => {
+    const { studentNameMap } = require('../src/data/students');
+    const { room, add, tick } = setup(t, {plan: () => [{action: 'settle', params: {}}]});
+    for (let i = 0; i < 3; i++) add(2);
+    const names = () => room.getPlayersInfo('host').filter(p => p.botId).map(p => p.name);
+    const before = names();
+    assert.equal(new Set(before).size, 3);
+    for (const name of before) {
+        assert.ok(name.endsWith('[BOT]'));
+        assert.ok(studentNameMap.has(name.slice(0, -5)));
+    }
+    room.startGame('host', false);
+    room.handleAction('host', 'settle', {});
+    for (let i = 0; i < 3; i++) tick();
+    assert.equal(room.status, 'finished');
+    room.restart('host');
+    assert.deepEqual(names(), before);
+});
+
+for (const [sample, delay] of [[0, 1000], [0.5, 2000], [0.999999, 3000]]) {
+    test('Bot 每回合等待 ' + delay + ' 毫秒再行动', t => {
+        const { room, add } = setup(t);
+        add(1);
+        room.startGame('host', false);
+        t.mock.method(Math, 'random', () => sample);
+        room.handleAction('host', 'settle', {});
+        t.mock.timers.tick(delay - 1);
+        assert.equal(room.status, 'playing');
+        t.mock.timers.tick(1);
+        assert.equal(room.status, 'finished');
     });
 }
