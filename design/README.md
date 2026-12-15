@@ -1,5 +1,7 @@
 # BAM 01　天台点名簿
 
+**已确认设计**　[房间权限与玩家头像 · 第二版界面稿、素材及交接](room-access/README.md)
+
 **开发实现**　[组件、素材替换与实机验收](implementation/README.md)。本目录其余文件保留为离线设计稿。
 
 **第二轮更新**　[学生头像与终局设计](portraits.md) · [四人终局稿](results-board.png)。当前采用方案 A。
