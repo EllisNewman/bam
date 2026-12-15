@@ -1,3 +1,4 @@
+import PlayerDetails from './PlayerDetails.js';
 import { ids } from '../catalog.mjs';
 import { previewNames, segments } from '../layout.mjs';
 import { seatImage, studentImage } from './assets.js';
@@ -15,17 +16,19 @@ export const Portrait = {
         </span>`
 };
 
+
 export const Seat = {
+    components: { PlayerDetails },
     props: ['player'],
     methods: { seatImage },
     template: `
-        <div class="roof-seat" :class="[player.side, { active: player.isCurrentTurn }]" :title="player.name">
+        <player-details :player="player" class="roof-seat" :class="[player.side, { active: player.isCurrentTurn }]" :title="player.name">
             <img :src="seatImage(player.seat)" alt="">
-            <div><b>{{ player.name }}</b>
-                <small>{{ player.isSelf ? '本人' : !player.isOnline ? '离线' : player.botId ? 'Lv.' + player.difficulty : '在线' }}
+            <span><b>{{ player.name }}</b>
+                <small>{{ player.isSettled ? '已结算' : player.isSelf ? '本人' : !player.isOnline ? '离线' : player.botId ? 'Lv.' + player.difficulty : '在线' }}
                     · {{ player.handCount }} 张</small>
-            </div>
-        </div>`
+            </span>
+        </player-details>`
 };
 
 export const NameLayer = {

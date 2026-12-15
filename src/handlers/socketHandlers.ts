@@ -81,7 +81,7 @@ export class SocketHandlers {
 
     // 获取房间列表
     handleGetRoomsList(socket: Socket) {
-        const roomsList = this.gameManager.getRoomsList();
+        const roomsList = this.gameManager.getRoomsList(this.userSessionManager.getUserBySocket(socket.id));
         socket.emit('rooms-list', roomsList);
     }
 

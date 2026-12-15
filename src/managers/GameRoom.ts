@@ -313,6 +313,8 @@ export class GameRoom {
                 name: player.name,
                 score: player.score,
                 handCount: player.hand?.length || 0,
+                isSettled: player.isFinished,
+                discards: player.discards.slice(),
                 isCurrentTurn: this.status === 'playing' && playerIndex === this.gameCore.gameState.currentPlayerIndex,
                 isWinner: winners.includes(playerIndex),
                 ...(this.status === 'finished' ? {

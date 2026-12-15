@@ -1,4 +1,6 @@
 @import './badges.css';
+@import './details.css';
+@import './lobby.css';
 @import './results.css';
 @import './entry.css';
 
@@ -37,7 +39,7 @@ body { background:var(--sky) fixed; color:var(--ink); font-family:system-ui,"Pin
 }
 .roof-seat { padding:5px 14px 5px 5px; gap:9px; line-height:1.55; max-width:19% }
 .roof-seat img { width:clamp(42px,4vw,60px); border-radius:8px }
-.roof-seat div { min-width:0 }
+.roof-seat>span { min-width:0 }
 .roof-seat b { display:block }
 .roof-seat small { color:#486383; display:block; font-size:12px }
 .roof-seat.active:not(.south) { outline:3px solid var(--sun) }

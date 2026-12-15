@@ -1,0 +1,41 @@
+button.seat-trigger { font:inherit; text-align:left; color:inherit; cursor:pointer }
+button.seat-trigger.player-card { width:100% }
+.roof button.seat-trigger.roof-seat { padding:5px 14px 5px 5px; line-height:1.55 }
+.roof button.seat-trigger.south,.roof button.seat-trigger.who {
+    background:transparent; padding:0; box-shadow:none
+}
+.roof button.seat-trigger.who { border:0; min-width:0 }
+.seat-trigger:focus-visible { outline:3px solid #007dc5; outline-offset:3px }
+.seat-detail {
+    border:0; border-radius:17px; color:var(--ink); margin:auto; width:min(440px,94vw);
+    max-height:85svh; box-shadow:0 12px 54px #13385442; font-weight:600
+}
+.seat-detail::backdrop { background:#122f4c88 }
+.seat-detail section { padding:18px }
+.seat-detail header {
+    display:flex; align-items:center; gap:12px; text-align:left;
+    margin:-18px -18px 16px; padding:18px; background:linear-gradient(115deg,#ddf6ff 69%,#beeaff 69%)
+}
+.seat-detail img { width:54px; border-radius:11px }
+.seat-detail h2 { font-size:18px; overflow-wrap:anywhere }
+.seat-detail header button { margin-left:auto; background:white; border:0; color:var(--ink);
+    width:44px; height:44px; border-radius:10px; padding:0; font-size:24px; flex:none; cursor:pointer }
+.seat-detail .presence,.seat-detail dl,.seat-detail ol { display:flex; align-items:center; flex-wrap:wrap; gap:8px }
+.presence b { padding:5px 10px; border-radius:6px; background:#e8eff6; font-size:14px }
+.presence .online { color:#00685b; background:#d2f6eb }
+.seat-detail dl { margin:16px 0 }
+.seat-detail dl div { flex:1; padding:12px; border-radius:10px; background:#f0f7fc }
+.seat-detail dt,.seat-detail p { font-size:14px; color:#49677e }
+.seat-detail dd { font-size:22px; font-weight:800 }
+.seat-detail h3 { font-size:16px; margin-bottom:12px }
+.seat-detail ol { list-style:none; padding:0 0 6px }
+.seat-detail li { width:36px; text-align:center; font-size:21px; line-height:44px;
+    border-radius:6px; border:1px solid #b2cfe3; box-shadow:0 3px #b2cfe3 }
+@media(max-width:980px) {
+    .roof button.seat-trigger.roof-seat { font-size:14px; padding:4px }
+}
+@media(max-width:720px) {
+    .roof button.seat-trigger.roof-seat { font-size:12px; padding:2px; min-height:44px }
+    .roof button.seat-trigger.south { min-height:36px }
+    .roof button.seat-trigger.who { font-size:14px }
+}

@@ -1,8 +1,9 @@
+import PlayerDetails from './PlayerDetails.js';
 import { Portrait } from './Badges.js';
 import { seatImage } from './assets.js';
 
 export default {
-    components: { Portrait },
+    components: { Portrait, PlayerDetails },
     props: ['rows', 'host', 'joined'],
     emits: ['again', 'leave'],
     methods: { seatImage },
@@ -15,11 +16,11 @@ export default {
                 <button v-if="host" :disabled="!joined" @click="$emit('again')">再来一局</button>
             </header>
             <article v-for="p in rows" :key="p.seat" class="record" :class="{winner:p.isWinner}">
-                <div class="who">
+                <player-details class="who" :player="p">
                     <i>{{ p.rank }}</i><img :src="seatImage(p.seat)" alt="">
                     <strong>{{ p.name }}{{ p.isSelf ? ' · 我' : '' }}</strong>
                     <em v-if="p.isWinner">胜者</em>
-                </div>
+                </player-details>
                 <div class="total">{{ p.score }} <small>分</small></div>
                 <div class="sequence" lang="ja" aria-label="最终手牌">
                     <template v-for="g in p.groups" :key="g.start">

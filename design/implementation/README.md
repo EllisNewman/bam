@@ -12,7 +12,7 @@
 | 四人对局 | [1440 × 900](screens/desktop.png) | [390 × 844](screens/mobile.png) |
 | 并列终局 | [刷新恢复](screens/desktop-results.png) | [整页](screens/mobile-results.png) |
 
-截图来自本机 Chromium 连接测试服的不同场次。触摸与窗口尺寸由浏览器模拟。首页、手牌、动作栏和终局使用新外观，大厅及等待页保留原功能与布局结构，调整背景、间距及触屏按钮。原设计的飞牌、镜头和粒子仍属备选。现有动效为选择抬起、牌面切换、头像与最新弃牌入场。系统减少动效时关闭这些动画。
+截图来自本机 Chromium 连接测试服的不同场次。触摸与窗口尺寸由浏览器模拟。首页、大厅、手牌、动作栏和终局使用新外观。等待页保留原有布局。新增的房间浏览、建房和玩家详情见 [大厅与座签](lobby.md)。原设计的飞牌、镜头和粒子仍属备选。现有动效为选择抬起、牌面切换、头像与最新弃牌入场。系统减少动效时关闭这些动画。
 
 ## 模块边界
 
@@ -28,7 +28,7 @@
 ### 更换外观
 
 1. 换头像或座签时只改 [assets.js](../../public/art/roof/assets.js) 的 studentImage(id) / seatImage(seat)。前者接收学生数字 ID，返回图片 URL。缺图时显示姓名首字。当前 126 个学生使用原创程序绘制的示意图，脸型、发色、发饰仅用于验证辨认和定位。正式素材按 [头像规范](../portraits.md) 交付。背景和四个动物座签在 [assets/roof](../../public/assets/roof/)。
-2. 换布局时在 public/art 下另建主题目录，更换 [theme.js](../../public/art/theme.js) 的三个导出和 [index.html](../../public/index.html) 的主题样式入口。保留上表插槽、事件与手牌命中属性。手牌与标注层共用列数、间距和预留高度。若修改 720px 断点，同时更新 Badges.js 的 matchMedia。首页与等待页样式在 entry.css，首页内容在 Home.js。
+2. 换布局时在 public/art 下另建主题目录，更换 [theme.js](../../public/art/theme.js) 的对应导出和 [index.html](../../public/index.html) 的主题样式入口。保留上表插槽、事件与手牌命中属性。手牌与标注层共用列数、间距和预留高度。若修改 720px 断点，同时更新 Badges.js 的 matchMedia。首页与等待页样式在 entry.css，首页内容在 Home.js。
 3. 名册或变牌规则改变后运行 `npm run art:catalog`，提交生成的 [catalog.mjs](../../public/art/catalog.mjs)。其数据只含姓名到 ID 的映射和可变字的下一形态。客户端只预览当前标准模式，正式得分使用服务器判定。扩展判定规则时须同步匹配实现或关闭预览。
 4. Game 统一把索引转为协议规定的一基位置。变牌保留选择，第三次选不同牌改为单选。拖动、交换不生成成功文案。已有协议没有请求编号，当前以状态更新、错误或断线解除写入等待。未实现逐动作回执。不要在渲染层重发动作。
 

@@ -48,7 +48,7 @@ export class GameManager {
     }
 
     // 获取房间列表信息
-    getRoomsList(): RoomInfo[] {
+    getRoomsList(viewerId?: string): RoomInfo[] {
         const rooms: RoomInfo[] = [];
         
         this.rooms.forEach((room, roomId) => {
@@ -57,6 +57,7 @@ export class GameManager {
             
             rooms.push({
                 id: roomId,
+                canRejoin: !!viewerId && room.hasUser(viewerId) && room.canReturn(viewerId),
                 name: room.roomName,
                 players: room.getPlayerCount(),
                 playersCnt: room.getPlayerCount(),

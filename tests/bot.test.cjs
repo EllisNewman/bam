@@ -132,3 +132,15 @@ for (const [sample, delay] of [[0, 1000], [0.5, 2000], [0.999999, 3000]]) {
         assert.equal(room.status, 'finished');
     });
 }
+
+test('电脑玩家的座签同时提供难度和已确认的出牌', t => {
+    const { room, tick, add } = setup(t, { plan: () => [{ action:'play', params:{index:1} }] });
+    add(4);
+    room.startGame('host',false);
+    const symbol = room.getPlayer('bot-1').hand[0].symbol;
+    room.handleAction('host','play',{index:1});
+    tick();
+    const bot = room.getPlayersInfo('host')[1];
+    assert.equal(bot.difficulty,4);
+    assert.deepEqual(bot.discards,[symbol]);
+});

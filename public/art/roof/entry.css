@@ -12,31 +12,15 @@
 .fan b:first-child { transform:rotate(-16deg) translateY(9px) }
 .fan b:nth-child(2) { z-index:1; transform:translateY(-8px); background:#fff3a7 }
 .fan b:last-child { transform:rotate(16deg) translateY(9px) }
-.rooms-header,.create-room-section,.rooms-list-section,#game-container .game-header,.players-sidebar,.game-board,.message-area { box-shadow:var(--shadow); background:#f6fcfff5 }
-.rooms-container .create-room-form button,.rooms-container .refresh-button,#game-container .start-game-btn { background:#20527b; color:white }
+#game-container .game-header,.players-sidebar,.game-board,.message-area { box-shadow:var(--shadow); background:#f6fcfff5 }
+#game-container .start-game-btn { background:#20527b; color:white }
 @media(max-width:720px) {
-    .rooms-container,#game-container { padding:9px }
-    .rooms-header,.create-room-section,.rooms-list-section { padding:14px }
-    .rooms-container .rooms-header { display:flex; flex-direction:row; flex-wrap:wrap; gap:8px }
-    .rooms-container .rooms-header h1 { font-size:20px }
-    .rooms-container .create-room-form>* { min-width:0; width:100% }
+    #game-container { padding:9px }
     #game-container .room-info { overflow-wrap:anywhere }
     #game-container .bot-row { flex-wrap:wrap }
 }
-.rooms-container .create-room-form button {
-    border:0; border-radius:8px; padding:0 20px; font:700 16px system-ui; min-height:46px; cursor:pointer
-}
-.rooms-container .create-room-form button:disabled { background:#dce7ef; color:#53687d; cursor:default }
-.rooms-container .create-room-form input { flex:1 }
-.rooms-container .back-button,.rooms-container .filter-btn.active { background:#20527b }
 #game-container .room-info { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; align-items:center }
 @media(max-width:720px) {
-    .rooms-container .rooms-header { display:grid; grid-template-columns:1fr 1fr; justify-items:center; gap:12px 4px }
-    .rooms-header .status-indicator { grid-area:3/1/4/3; font-size:12px; padding:3px 14px }
-    .rooms-header .user-info { max-width:100%; min-width:0; padding:6px }
-    .rooms-container .rooms-filter { flex-wrap:wrap; gap:4px }
-    .rooms-container .rooms-filter button { padding:8px 12px }
-    .rooms-header,.create-room-section { margin-bottom:12px }
     #game-container .game-header { flex-direction:row; padding:10px; margin-bottom:10px }
     #game-container .leave-game-btn { flex-shrink:0; padding:10px }
     #game-container .game-main { gap:10px; grid-template-columns:minmax(0,1fr) }

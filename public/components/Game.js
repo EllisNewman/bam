@@ -1,11 +1,11 @@
-import { ArtBoard, ArtResults } from '../art/theme.js';
+import { ArtBoard, ArtResults, PlayerDetails } from '../art/theme.js';
 import { finalGroups } from '../art/layout.mjs';
 import { changes } from '../art/catalog.mjs';
 import DeckPanel from './DeckPanel.js';
 import HandTiles from './HandTiles.js';
 export default {
     name: 'Game',
-    components: { DeckPanel, HandTiles, ArtBoard, ArtResults },
+    components: { PlayerDetails, DeckPanel, HandTiles, ArtBoard, ArtResults },
     template: `
         <art-board v-if="gamePhase === 'playing'" :room="roomName" :room-id="roomId"
             :round="currentRound" :river="playedTiles" :players="players" :messages="messages" :notice="notice"
@@ -38,7 +38,7 @@ export default {
                     <h3>玩家列表</h3>
                     <div class="players-list">
                         <div v-if="players.length === 0" class="no-players">暂无玩家</div>
-                        <div 
+                        <player-details :player="{ ...player, seat }"
                             v-for="(player, seat) in players"
                             :key="seat"
                             class="player-card" 
@@ -57,7 +57,7 @@ export default {
                             <div class="player-status">
                                 {{ !player.isOnline ? '离线' : player.isReady ? '已准备' : '未准备' }}
                             </div>
-                        </div>
+                        </player-details>
                     </div>
                     
                 </div>
