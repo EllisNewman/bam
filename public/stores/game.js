@@ -71,6 +71,7 @@ export function createGameStore() {
             if (selectedIndex > -1) {
                 this.selectedCards.splice(selectedIndex, 1);
             } else {
+                if (this.selectedCards.length >= 2) this.clearSelection();
                 this.selectedCards.push(index);
             }
         },

@@ -1,0 +1,38 @@
+.roof.results {padding: 1px 0 22px}
+.who strong {overflow-wrap:anywhere}
+.report{max-width:1180px;width:96%;margin:2vh auto 4vh}
+.report header{margin:0 0 18px;font-size:14px}
+.record{background:#f9fdfff7;display:grid;grid-template-columns:24% 64% 12%;grid-template-areas:'who tiles score' 'who words score';padding:14px 18px 10px;box-shadow:var(--shadow);border-radius:14px;margin-bottom:14px;align-items:center;border-left:6px solid #8cc8ef}
+.winner{border-color:#ffcc38;background:linear-gradient(112deg,#fff8d8 10%,#fffffffa 34%)}
+.who{grid-area:who;display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.who i{font:900 italic 32px system-ui;color:#487895;margin-right:6px}
+.who img{width:46px;border-radius:10px}
+.who em{padding:3px 8px;background:var(--sun);border-radius:6px;font-size:13px}
+.total{grid-area:score;font:900 italic clamp(26px,3vw,42px) system-ui;text-align:right}
+.sequence{grid-area:tiles;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px;--line:#078684;--face:43px;--tile:min(4vw,47px)}
+.sequence b,.combo{position:relative;border-radius:6px}
+.sequence b{display:grid;place-items:center;background:white;border:1px solid #abc8db;width:var(--tile);aspect-ratio:5/6;box-shadow:0 3px #bbd5e5;font-size:min(2.4vw,26px)}
+.combo{display:flex;gap:3px;border:2px solid var(--line);padding:2px 2px 5px;background:#d9f9f4}
+.combo b{border:0;box-shadow:0 3px #9cd6ce}
+.sequence>*{margin-top:calc(var(--face) + 5px)}
+.words{grid-area:words;font-size:13px;color:#226864;text-align:center;margin-top:6px}
+@media(max-width:980px){
+ .record{grid-template-columns:1fr auto;grid-template-areas:'who score' 'tiles tiles' 'words words';padding:8px 10px}
+ .who img{width:32px}.who i{font-size:24px}
+ .sequence{--tile:5vw;margin-top:6px}
+}
+@media(max-width:720px){
+ .sequence{--face:33px;--tile:clamp(31px,9vw,42px);gap:5px}
+ .sequence b{font-size:20px}
+ .who{font-size:14px;gap:5px}
+ .report header strong{font-size:16px}
+ .record{border-left-width:4px}
+}
+.report header button:first-child{font:700 16px system-ui}
+@media(max-width:720px){
+ .sequence{justify-content:flex-start}
+ .sequence>b{margin-top:0;align-self:flex-end;margin-bottom:5px}
+ .sequence>.combo{margin-bottom:0}
+ .sequence{row-gap:12px}
+ .words{text-align:left}
+}

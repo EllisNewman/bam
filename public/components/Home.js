@@ -2,67 +2,24 @@
 export default {
     name: 'Home',
     template: `
-        <div class="main-container">
-            <!-- 用户信息区域 -->
-            <div class="user-section">
-                <div class="user-info">
-                    <span>欢迎，</span>
-                    <span class="username">{{ username || '游客' }}</span>
-                    <button class="edit-btn" @click="showUsernameModal">✏️</button>
-                </div>
-            </div>
-
-            <!-- 游戏标题 -->
-            <div class="game-header">
-                <h1 class="game-title">ブルアカまーじゃん！</h1>
-                <p class="game-subtitle">使用片假名麻将牌，拼出《蓝色档案》学生姓名的策略游戏</p>
-            </div>
-
-            <!-- 游戏模式选择 -->
-            <div class="game-modes">
-                <div class="mode-card single-player" @click="startSinglePlayer">
-                    <div class="mode-icon">🎮</div>
-                    <h3>单人游戏</h3>
-                    <p>与AI对战，练习游戏技巧</p>
-                    <button class="mode-button">开始游戏</button>
-                </div>
-
-                <div class="mode-card multiplayer" @click="goToRooms">
-                    <div class="mode-icon">👥</div>
-                    <h3>多人游戏</h3>
-                    <p>与其他玩家在线对战</p>
-                    <button class="mode-button">进入房间</button>
-                </div>
-            </div>
-
-            <!-- 游戏规则说明 -->
-            <div class="rules-section">
-                <h3>游戏规则</h3>
-                <div class="rules-content">
-                    <div class="rule-item">
-                        <span class="rule-number">1</span>
-                        <span class="rule-text">使用片假名牌组成学生姓名</span>
-                    </div>
-                    <div class="rule-item">
-                        <span class="rule-number">2</span>
-                        <span class="rule-text">可以变换浊音/半浊音（如：カ→ガ→ガ）</span>
-                    </div>
-                    <div class="rule-item">
-                        <span class="rule-number">3</span>
-                        <span class="rule-text">同学校学生组合可获得额外分数</span>
-                    </div>
-                    <div class="rule-item">
-                        <span class="rule-number">4</span>
-                        <span class="rule-text">名字越长得分越高</span>
-                    </div>
-                </div>
-            </div>
-
-            <!-- 页脚信息 -->
-            <div class="footer">
-                <p>基于《ブルーアーカイブ》角色的原创游戏</p>
-            </div>
-
+        <div class="roof entry">
+            <section class="poster">
+                <div class="fan" lang="ja"><b>ホ</b><b>シ</b><b>ノ</b></div>
+                <small>AFTER SCHOOL　 /　 KANA CLUB</small>
+                <h1>天台点名簿</h1>
+                <b lang="ja">ブルアカまーじゃん！</b>
+                <p>整理片假名，拼出学生的名字。</p>
+                <button @click="goToRooms">进入大厅　→</button>
+                <button @click="$refs.rules.showModal()">玩法说明</button>
+                <div><button class="rename" @click="showUsernameModal">{{ username || '游客' }} · 编辑昵称</button></div>
+            </section>
+            <dialog ref="rules" class="roof-log" aria-label="玩法说明">
+                <header><strong>玩法说明</strong><button @click="$refs.rules.close()">关闭</button></header>
+                <p>进入大厅建房，可以独自开始、添加电脑玩家或等待朋友准备。</p>
+                <p>拖动插入，选两张交换。选一张变牌或出牌，出牌结束回合。轮到你且不足 11 张时自动摸牌。</p>
+                <p>从左向右优先取最长姓名。2、3、4 字分别得 30、50、90 分。同校两组加 20，每多一组再加 10。</p>
+                <p>手牌上方头像提示当前组合。判定可预览得分，结算会锁定手牌。全员结算或牌堆耗尽时按总分排名。</p>
+            </dialog>
             <!-- 编辑用户名弹窗 -->
             <div v-if="showModal" class="modal" style="display: flex;">
                 <div class="modal-content">
@@ -95,7 +52,6 @@ export default {
         }
     },
     mounted() {
-        this.animateElements();
         this.setupKeyboardShortcuts();
     },
     beforeUnmount() {
@@ -139,40 +95,10 @@ export default {
             }
         },
         
-        startSinglePlayer() {
-            alert('单人游戏模式正在开发中...\\n\\n目前请选择多人游戏模式体验完整功能！');
-        },
-        
         goToRooms() {
             this.$root.currentView = 'Rooms';
             // 更新URL而不刷新页面
             history.pushState(null, '', '/rooms');
-        },
-        
-        animateElements() {
-            // 页面动画效果
-            const elements = [
-                { selector: '.user-section', delay: 50, translateY: -20 },
-                { selector: '.game-header', delay: 100, translateY: -30 },
-                { selector: '.game-modes', delay: 300, translateY: 30 },
-                { selector: '.rules-section', delay: 500, translateY: 30 }
-            ];
-            
-            elements.forEach(({ selector, delay, translateY }) => {
-                setTimeout(() => {
-                    const element = this.$el.querySelector(selector);
-                    if (element) {
-                        element.style.opacity = '0';
-                        element.style.transform = 'translateY(' + translateY + 'px)';
-                        element.style.transition = 'all 0.8s ease';
-                        
-                        setTimeout(() => {
-                            element.style.opacity = '1';
-                            element.style.transform = 'translateY(0)';
-                        }, 50);
-                    }
-                }, delay);
-            });
         },
         
         setupKeyboardShortcuts() {
@@ -186,10 +112,10 @@ export default {
                     return;
                 }
                 
-                // 全局快捷键
+                if (event.isComposing || event.repeat || this.$refs.rules.open || event.target.closest?.('button')) return;
                 switch (event.key) {
                     case '1':
-                        this.startSinglePlayer();
+                        this.$refs.rules.showModal();
                         break;
                     case '2':
                     case 'Enter':

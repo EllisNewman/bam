@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BAM · 天台点名簿 / 交互样稿</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="portraits.css">
+<main>
+<header><button onclick="home()" aria-label="首页">‹</button><strong>天台研习社</strong><small>ROOM　0427</small><span></span><button onclick="results()">终局示例</button><button onclick="logs()">消息</button><button onclick="help()">规则</button></header>
+<section class="field">
+<button id="deck" onclick="summary()"></button>
+<div class="seat north"></div><div class="seat west"></div><div class="seat east"></div>
+<article>
+<div class="title"><b>已出牌　<i id="count"></i></b><small>按出牌顺序　→</small></div>
+<div id="river" lang="ja"></div>
+</article>
+<div class="turn" role="status" id="turn"></div>
+</section>
+<footer>
+<section class="rack">
+<div class="info"><div class="seat south"></div><div id="tip" aria-live="polite"></div></div>
+<div class="matrix"><div id="hand" lang="ja"></div><div id="pins" lang="ja"></div></div>
+<div class="actions">
+<button onclick="settle()">结算</button>
+<button onclick="judge()">判定</button>
+<button id="swap" onclick="swapTiles()">交换</button>
+<button id="change" onclick="flip()">变牌</button>
+<button id="play" onclick="discard()">出牌　›</button>
+</div>
+</section>
+</footer>
+</main>
+<section id="results" hidden></section>
+<section id="cover" hidden>
+<div class="poster"><div class="fan" lang="ja"><b>ホ</b><b>シ</b><b>ノ</b></div><small>AFTER SCHOOL　 /　 KANA CLUB</small>
+<h1>天台点名簿</h1><b lang="ja">ブルアカまーじゃん！</b>
+<p>整理片假名，拼出学生的名字。</p>
+<button onclick="board()">进入对局样稿　→</button>
+<button onclick="help()">玩法说明</button></div></section>
+<dialog id="sheet"><form method="dialog"><button aria-label="关闭">×</button></form><div id="body"></div></dialog>
+<script src="sample.js"></script><script src="portraits.js"></script><script src="demo.js"></script>
+</html>

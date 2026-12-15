@@ -1,20 +1,34 @@
+import { ArtBoard, ArtResults } from '../art/theme.js';
+import { finalGroups } from '../art/layout.mjs';
+import { changes } from '../art/catalog.mjs';
 import DeckPanel from './DeckPanel.js';
 import HandTiles from './HandTiles.js';
 export default {
     name: 'Game',
-    components: { DeckPanel, HandTiles },
+    components: { DeckPanel, HandTiles, ArtBoard, ArtResults },
     template: `
-        <div id="game-container">
+        <art-board v-if="gamePhase === 'playing'" :room="roomName" :room-id="roomId"
+            :round="currentRound" :river="playedTiles" :players="players" :messages="messages" :notice="notice"
+            :joined="joined" :enabled="canAct" :actions="actionStates" :hint="selectionHint"
+            @leave="leaveGame" @play="playSelectedCard" @judge="performJudgment"
+            @swap="swapSelectedCards" @change="changeSelectedCard" @settle="settleGame">
+            <template #deck>
+                <deck-panel v-if="$root.gameStore.gameState?.deckSummary"
+                    :state="$root.gameStore.gameState"></deck-panel>
+            </template>
+            <hand-tiles ref="tiles" :hand="myHand" :selected="$root.gameStore.selectedCards"
+                :enabled="joined && $root.gameStore.isMyTurn" :busy="busy"
+                @toggle="toggleCardSelection" @sort="sortCards"></hand-tiles>
+        </art-board>
+        <art-results v-else-if="gamePhase === 'finished'" :rows="standings" :host="isRoomHost"
+            :joined="joined" @again="playAgain" @leave="backToRooms()"></art-results>
+        <div v-else id="game-container">
             <!-- 游戏头部信息 -->
             <div class="game-header">
                 <button class="leave-game-btn" @click="leaveGame">退出游戏</button>
                 <div class="room-info">
                     <span>{{ roomName || '加载中...' }}</span>
                     <span>ID: {{ roomId }}</span>
-                </div>
-                <div class="game-status-info">
-                    <span>回合：{{ currentRound }}</span>
-                    <span>牌堆：{{ deckCount }}张</span>
                 </div>
             </div>
 
@@ -41,26 +55,11 @@ export default {
                                 <span v-if="player.isHost" class="host-badge">房主</span>
                             </div>
                             <div class="player-status">
-                                <span v-if="gamePhase === 'waiting'">
-                                    {{ !player.isOnline ? '离线' : player.isReady ? '已准备' : '未准备' }}
-                                </span>
-                                <span v-else>
-                                    {{ player.isOnline ? '在线' : '离线' }}
-                                </span>
-                            </div>
-                            <div class="player-stats" v-if="gamePhase === 'playing'">
-                                <span>得分: {{ player.score || 0 }}</span>
-                                <span>手牌: {{ player.handCount || 0 }}</span>
+                                {{ !player.isOnline ? '离线' : player.isReady ? '已准备' : '未准备' }}
                             </div>
                         </div>
                     </div>
                     
-                    <!-- 游戏状态 -->
-                    <div class="game-state">
-                        <h4>游戏状态</h4>
-                        <p>{{ currentPlayerTurnText }}</p>
-                        <p>{{ gamePhaseText }}</p>
-                    </div>
                 </div>
 
                 <!-- 中央区域 -->
@@ -70,7 +69,6 @@ export default {
                         <div class="waiting-content">
                             <h2>等待游戏开始</h2>
                             <div class="waiting-info">
-                                <p>房间：{{ roomName }}</p>
                                 <p>玩家：{{ players.length }}/{{ maxPlayers || 4 }}</p>
                             </div>
                             
@@ -134,104 +132,6 @@ export default {
                         </div>
                     </div>
 
-                    <!-- 游戏进行状态 -->
-                    <div v-else-if="gamePhase === 'playing'" class="playing-game">
-                        <!-- 游戏状态栏 -->
-                        <div class="game-status">
-                            <div class="player-info">
-                                <span>我的得分：{{ myScore }}</span>
-                                <span>手牌：{{ myHand.length }}张</span>
-                            </div>
-                        </div>
-
-                        <!-- 中央游戏板 -->
-                        <div class="game-board-center">
-                            <div class="card-area played-cards">
-                                <h4>已出牌</h4>
-                                <div class="discard-history">{{ playedTiles.join(' ') || '暂无出牌' }}</div>
-                            </div>
-                            <deck-panel v-if="$root.gameStore.gameState?.deckSummary"
-                                :state="$root.gameStore.gameState"></deck-panel>
-                            <div v-else class="card-area">牌堆 · 剩余 {{ deckCount }} 张</div>
-                        </div>
-
-                        <!-- 手牌区域 -->
-                        <hand-tiles ref="tiles" :hand="myHand" :selected="$root.gameStore.selectedCards"
-                            :enabled="joined && $root.gameStore.isMyTurn"
-                            @toggle="toggleCardSelection" @sort="sortCards"></hand-tiles>
-
-                        <!-- 操作面板 -->
-                        <div class="action-panel">
-                            <button 
-                                @click="playSelectedCard" 
-                                :disabled="!actionStates.playCard"
-                                class="action-btn"
-                            >
-                                出牌
-                            </button>
-                            <button 
-                                @click="changeSelectedCard" 
-                                :disabled="!actionStates.changeCard"
-                                class="action-btn"
-                            >
-                                变牌
-                            </button>
-                            <button 
-                                @click="swapSelectedCards" 
-                                :disabled="!actionStates.swapCards"
-                                class="action-btn"
-                            >
-                                交换
-                            </button>
-                            <button 
-                                @click="performJudgment" 
-                                :disabled="!actionStates.judgment"
-                                class="action-btn judgment-btn"
-                            >
-                                判定
-                            </button>
-                            <button 
-                                @click="settleGame" 
-                                :disabled="!actionStates.settle"
-                                class="action-btn settle-btn"
-                            >
-                                结算
-                            </button>
-                        </div>
-                    </div>
-
-                    <!-- 游戏结束状态 -->
-                    <div v-else-if="gamePhase === 'finished'" class="game-finished">
-                        <div class="finish-content">
-                            <h2>游戏结束</h2>
-                            <p class="result-note">按得分从高到低排列 · 绿色框标出计分姓名</p>
-                            <div class="final-scores">
-                                <article v-for="player in standings" :key="player.seat"
-                                    class="score-item" :class="{ winner: player.isWinner }">
-                                    <header class="result-header">
-                                        <span class="result-rank">第 {{ player.rank }} 名</span>
-                                        <strong>{{ player.name }}{{ player.isSelf ? '（你）' : '' }}</strong>
-                                        <span v-if="player.isWinner" class="result-badge">获胜</span>
-                                        <span class="result-score">{{ player.score }} 分</span>
-                                    </header>
-                                    <div class="result-hand" aria-label="最终手牌">
-                                        <span v-for="group in player.groups" :key="group.start"
-                                            class="result-group" :class="{ matched: group.name }"
-                                            :title="group.name">
-                                            <span class="result-tile" v-for="(symbol, i) in group.tiles" :key="i">{{ symbol }}</span>
-                                        </span>
-                                    </div>
-                                    <p class="result-names">{{ player.matches?.length
-                                        ? '计分姓名：' + player.matches.map(m => m.name).join('、')
-                                        : '未组成计分姓名' }}</p>
-                                </article>
-                            </div>
-                            <div class="finish-actions">
-                                <button v-if="isRoomHost" @click="playAgain" class="play-again-btn">再来一局</button>
-                                <button @click="backToRooms" class="back-rooms-btn">返回房间列表</button>
-                            </div>
-                        </div>
-                    </div>
                 </div>
 
                 <!-- 消息区域 -->
@@ -254,6 +154,8 @@ export default {
     data() {
         return {
             joined: false,
+            busy: false,
+            notice: null,
             levels: ['入门', '简单', '普通', '困难', '专家'],
             keydownHandler: null,
             maxPlayers: 4
@@ -281,38 +183,11 @@ export default {
             let rank = 0;
             return rows.map((player, index) => {
                 if (!index || player.score !== rows[index - 1].score) rank = index + 1;
-                const hand = player.finalHand ?? [];
-                const groups = [];
-                for (let start = 0; start < hand.length;) {
-                    const match = player.matches?.find(m => m.startIndex === start);
-                    const end = match ? match.endIndex + 1 : start + 1;
-                    groups.push({ start, name: match?.name, tiles: hand.slice(start, end) });
-                    start = end;
-                }
+                const groups = finalGroups(player.finalHand, player.matches);
                 return { ...player, rank, groups };
             });
         },
 
-        currentPlayerTurnText() {
-            if (this.gamePhase === 'finished') {
-                return '游戏已结束';
-            } else if (this.gamePhase === 'playing') {
-                const currentTurnPlayer = this.players.find(p => p.isCurrentTurn);
-                return currentTurnPlayer ? `${currentTurnPlayer.name}的回合` : '等待开始...';
-            } else {
-                return '等待游戏开始...';
-            }
-        },
-        
-        gamePhaseText() {
-            switch (this.gamePhase) {
-                case 'waiting': return '准备阶段';
-                case 'playing': return '游戏进行中';
-                case 'finished': return '游戏结束';
-                default: return '未知状态';
-            }
-        },
-        
         isReady() {
             const currentUser = this.players.find(p => p.isSelf);
             return currentUser?.isReady || false;
@@ -322,8 +197,22 @@ export default {
             return this.$root.gameStore.canStartGame();
         },
         
+        canAct() { return this.joined && this.$root.gameStore.isMyTurn && !this.busy; },
+        selectedFace() {
+            const selection = this.$root.gameStore.selectedCards;
+            return selection.length === 1 ? this.myHand[selection[0]]?.symbol : null;
+        },
+        selectionHint() {
+            if (!this.joined) return '正在重连…';
+            if (this.busy) return '同步中…';
+            if (!this.canAct) return '等待其他玩家';
+            const v = this.selectedFace;
+            if (v) return '已选 ' + v + (changes[v] ? ' · 可变为 ' + changes[v] : ' · 不可变牌');
+            return this.$root.gameStore.selectedCards.length ? '已选两张 · 可交换' : '拖动排序，或选两张交换';
+        },
         actionStates() {
-            return this.$root.gameStore.getActionButtonStates();
+            const states = this.$root.gameStore.getActionButtonStates();
+            return { ...states, changeCard: states.changeCard && !!changes[this.selectedFace] };
         },
         
         bots() { return this.players.filter(p => p.botId); },
@@ -417,12 +306,16 @@ export default {
             // 游戏状态更新
             socket.on('game-state-update', (newGameState) => {
                 console.log('游戏状态更新:', newGameState);
+                this.busy = false;
                 this.$root.gameStore.updateGameState(newGameState);
             });
             
             // 游戏消息
             socket.on('message', (data) => {
-                if (data.type === 'error') this.$refs.tiles?.cancel();
+                if (data.type === 'error') {
+                    this.busy = false;
+                    this.$refs.tiles?.cancel();
+                }
                 this.addMessage(data.text, data.type);
             });
             
@@ -458,6 +351,7 @@ export default {
         },
 
         onDisconnect() {
+            this.busy = false;
             this.joined = false;
             this.$root.gameStore.isMyTurn = false;
             const replaced = this.$root.socketManager.sessionReplaced;
@@ -465,6 +359,8 @@ export default {
         },
 
         onReset() {
+            this.busy = false;
+            this.notice = null;
             this.$root.gameStore.resetGameState();
         },
 
@@ -513,115 +409,38 @@ export default {
         
         // 卡片操作
         toggleCardSelection(index) {
-            this.$root.gameStore.toggleCardSelection(index);
+            if (this.canAct) this.$root.gameStore.toggleCardSelection(index);
         },
         
         // 游戏动作
-        async playSelectedCard() {
-            const selectedCards = this.$root.gameStore.selectedCards;
-            if (selectedCards.length !== 1) {
-                alert('请选择一张卡片出牌');
-                return;
-            }
-            
+        submit(action, params) {
+            if (!this.canAct || this.$refs.tiles?.drag) return;
             try {
-                const socket = this.gameSocket();
-                socket.emit('game-action', {
-                    action: 'play',
-                    params: { index: selectedCards[0] + 1 }
-                });
-                this.$root.gameStore.clearSelection();
-            } catch (error) {
-                console.error('出牌失败:', error);
-                this.addMessage('出牌失败，请重试', 'error');
-            }
-        },
-        
-        async changeSelectedCard() {
-            const selectedCards = this.$root.gameStore.selectedCards;
-            if (selectedCards.length !== 1) {
-                alert('请选择一张卡片变换');
-                return;
-            }
-            
-            try {
-                const socket = this.gameSocket();
-                socket.emit('game-action', {
-                    action: 'change',
-                    params: { index: selectedCards[0] + 1 }
-                });
-                this.$root.gameStore.clearSelection();
-            } catch (error) {
-                console.error('变牌失败:', error);
-                this.addMessage('变牌失败，请重试', 'error');
-            }
-        },
-        
-        sortCards(from, to) {
-            try {
-                this.gameSocket().emit('game-action', {
-                    action: 'sort',
-                    params: { from: from + 1, to: to + 1 }
-                });
-                this.$root.gameStore.clearSelection();
+                this.gameSocket().emit('game-action', { action, params });
+                // A silent reorder invalidates a previous score preview. Keep the history intact.
+                if (action === 'sort' || action === 'swap') this.notice = null;
+                if (action !== 'judgment') this.busy = true;
+                if (action !== 'change' && action !== 'judgment') this.$root.gameStore.clearSelection();
             } catch {
                 this.$refs.tiles?.cancel();
-                this.addMessage('移动失败，请重试', 'error');
+                this.addMessage('操作未发送，请检查连接', 'error');
             }
+        },
+        playSelectedCard() {
+            if (this.actionStates.playCard) this.submit('play', { index: this.$root.gameStore.selectedCards[0] + 1 });
+        },
+        changeSelectedCard() {
+            if (this.actionStates.changeCard) this.submit('change', { index: this.$root.gameStore.selectedCards[0] + 1 });
+        },
+        sortCards(from, to) { this.submit('sort', { from: from + 1, to: to + 1 }); },
+        swapSelectedCards() {
+            if (this.actionStates.swapCards) this.submit('swap', this.$root.gameStore.selectedCards.map(i => String(i + 1)));
+        },
+        performJudgment() { this.submit('judgment', { isLog: true }); },
+        settleGame() {
+            if (confirm('确认锁定当前手牌并结算？你将退出本局后续回合。')) this.submit('settle', {});
         },
 
-        async swapSelectedCards() {
-            const selectedCards = this.$root.gameStore.selectedCards;
-            if (selectedCards.length !== 2) {
-                alert('请选择两张卡片交换');
-                return;
-            }
-            
-            this.swapCards(...selectedCards);
-        },
-
-        swapCards(index1, index2) {
-            try {
-                const socket = this.gameSocket();
-                socket.emit('game-action', {
-                    action: 'swap',
-                    params: [String(index1 + 1), String(index2 + 1)]
-                });
-                this.$root.gameStore.clearSelection();
-            } catch (error) {
-                console.error('交换失败:', error);
-                this.addMessage('交换失败，请重试', 'error');
-            }
-        },
-        
-        async performJudgment() {
-            try {
-                const socket = this.gameSocket();
-                socket.emit('game-action', {
-                    action: 'judgment',
-                    params: { isLog: true }
-                });
-            } catch (error) {
-                console.error('判定失败:', error);
-                this.addMessage('判定失败，请重试', 'error');
-            }
-        },
-        
-        async settleGame() {
-            if (confirm('确定要结算游戏吗？结算后将结束当前回合。')) {
-                try {
-                    const socket = this.gameSocket();
-                    socket.emit('game-action', {
-                        action: 'settle',
-                        params: {}
-                    });
-                } catch (error) {
-                    console.error('结算失败:', error);
-                    this.addMessage('结算失败，请重试', 'error');
-                }
-            }
-        },
-        
         // 导航方法
         leaveGame() {
             if (confirm(this.gamePhase === 'playing' ? '退出后将按当前手牌结算，确定退出吗？' : '确定要退出房间吗？')) {
@@ -649,6 +468,7 @@ export default {
         // 工具方法
         addMessage(text, type = 'info') {
             this.$root.gameStore.addMessage(text, type);
+            this.notice = this.messages.at(-1);
             this.$nextTick(() => {
                 // 滚动到底部
                 if (this.$refs.messagesContainer) {
@@ -659,13 +479,14 @@ export default {
         
         setupKeyboardShortcuts() {
             this.keydownHandler = (event) => {
-                if (document.querySelector('.deck-dialog[open]')) return;
+                if (event.repeat || event.isComposing || !this.canAct || this.gamePhase !== 'playing'
+                    || document.querySelector('dialog[open]')) return;
                 const tiles = this.$refs.tiles;
                 if (tiles?.drag) {
                     if (event.key === 'Escape') tiles.cancel();
                     return;
                 }
-                if (event.target.closest?.('input, select, textarea, .deck-pile')) return;
+                if (event.key !== 'Escape' && event.target.closest?.('input, select, textarea, button')) return;
                 // ESC键取消选择
                 if (event.key === 'Escape') {
                     this.$root.gameStore.clearSelection();

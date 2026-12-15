@@ -7,6 +7,7 @@ export default {
             <div class="rooms-header">
                 <button class="back-button" @click="goBack">← 返回主页</button>
                 <h1>游戏房间</h1>
+                <span class="status-indicator" :class="connectionStatus">{{ connectionStatusText }}</span>
                 <div class="user-info">
                     <span class="username">{{ username }}</span>
                     <button class="edit-btn" @click="showUsernameModal">✏️</button>
@@ -83,11 +84,6 @@ export default {
                         </div>
                     </div>
                 </div>
-            </div>
-
-            <!-- 连接状态 -->
-            <div class="connection-status">
-                <span class="status-indicator" :class="connectionStatus">{{ connectionStatusText }}</span>
             </div>
 
             <!-- 加入房间确认弹窗 -->
