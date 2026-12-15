@@ -35,6 +35,7 @@ export interface RoomInfo {
     name: string;
     players: number;
     playersCnt: number;
+    canRejoin?: boolean;
     maxPlayers: number;
     status: 'waiting' | 'playing' | 'full' | 'finished';
     createdAt: number;
@@ -42,6 +43,8 @@ export interface RoomInfo {
 
 // 玩家信息
 export interface PlayerInfo {
+    isSettled: boolean;
+    discards: string[];
     name: string;
     score: number;
     handCount: number;

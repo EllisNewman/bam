@@ -28,6 +28,7 @@ export const PlayTileRule: Rule = {
             //从手牌中移除
             player.hand.splice(tileIndex, 1);
             gameState.playedTiles.push(tile.symbol);
+            player.discards.push(tile.symbol);
             console.log(`${player.name}打出了 ${tile.toString()}`);
         }
     }

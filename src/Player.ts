@@ -5,6 +5,7 @@ import type { NameMatch } from './rule/PlayerTileActionRule';
 export class Player {
     name: string;
     hand: Tile[];
+    readonly discards: string[] = [];
     score: number;
     MAX_HAND: number = 11;
     combination: NameMatch[];

@@ -307,3 +307,55 @@ test('sort 拒绝越界、同位、非整数、非本人回合，不修改手牌
     assert.equal(room.handleAction('b','sort',{from:5,to:2}),false);
     assert.deepEqual(room.getPlayer('a').hand,original);
 });
+
+test('座签只同步本人实际打出的字，保留重复、同名、断线与零分提前结算', () => {
+    const { room, events } = start('ab');
+    const a = room.getPlayer('a');
+    const b = room.getPlayer('b');
+    a.name = b.name = '同名';
+    a.hand = hand('ハバワワワワワワワワワ');
+    b.hand = hand('リリワワワワワワワワワ');
+    assert.equal(room.handleAction('b','play',{index:1}), false);
+    assert.ok(room.handleAction('a','change',{index:1}));
+    assert.deepEqual(room.getPlayersInfo('b')[0].discards, []);
+    for (const id of 'abab') assert.ok(room.handleAction(id,'play',{index:1}));
+    assert.deepEqual(room.gameCore.gameState.playedTiles, ['バ','リ','バ','リ']);
+    const info = events.b['players-update'];
+    assert.deepEqual(info.map(p => p.discards), [['バ','バ'],['リ','リ']]);
+    info[0].discards.pop();
+    a.hand = hand('ワワワ');
+    assert.ok(room.handleAction('a','settle',{}));
+    room.markPlayerOffline('a');
+    const after = room.getPlayersInfo('b')[0];
+    assert.equal(after.isSettled, true);
+    assert.equal(after.score, 0);
+    assert.equal(after.isOnline, false);
+    assert.equal(after.finalHand, undefined);
+    assert.equal(after.matches, undefined);
+    room.addSocket('a', { emit() {} });
+    assert.deepEqual(room.getPlayersInfo('a')[0].discards, ['バ','バ']);
+    assert.ok(room.handleAction('b','settle',{}));
+    assert.deepEqual(room.getPlayersInfo('a')[1].discards, ['リ','リ']);
+    room.restart('a');
+    assert.ok(room.getPlayersInfo('a').every(p => !p.isSettled && !p.discards.length));
+});
+
+test('房间返回资格仅对保留座位的本人可见', () => {
+    const { GameManager } = require('../src/managers/GameManager');
+    const games = new GameManager({ getSession() {} });
+    const id = games.createRoom('a','测试',2);
+    const room = games.getRoom(id);
+    room.addSocket('a', { emit() {} });
+    room.addPlayer('b','乙');
+    room.addSocket('b', { emit() {} });
+    room.handlePlayerRoomStatusAction('b',true);
+    assert.equal(games.getRoomsList('c')[0].status,'full');
+    assert.equal(games.getRoomsList('c')[0].canRejoin,false);
+    assert.equal(games.getRoomsList('b')[0].canRejoin,true);
+    room.startGame('a',false);
+    room.markPlayerOffline('b');
+    assert.equal(games.getRoomsList('b')[0].canRejoin,true);
+    room.leave('b');
+    assert.equal(games.getRoomsList('b')[0].canRejoin,false);
+    assert.equal(games.getRoomsList('a')[0].canRejoin,true);
+});

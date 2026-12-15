@@ -1,0 +1,116 @@
+.roof.lobby { max-width:1220px; margin:auto; padding:24px 24px 60px }
+.lobby .roof-bar { margin:0 0 24px }
+.lobby .nick { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:32% }
+.lobby .network { font-size:13px; color:#ffdf83 }
+.lobby .network.connected { color:#8bf8d9 }
+.lobby-grid { display:grid; grid-template-columns:310px minmax(0,1fr); align-items:start; gap:24px }
+.club-form,.directory { background:#f6fcfff5; border:2px solid white; box-shadow:var(--shadow); border-radius:18px }
+.club-form { overflow:hidden; position:sticky; top:18px }
+.club-art {
+    padding:22px 18px; height:166px; background:url('/assets/roof/club.svg') center/cover
+}
+.club-art small { color:#12689c; font-weight:800; letter-spacing:1px }
+.club-art h2 { font-size:22px; margin-top:5px; transform:skewX(-7deg) }
+.lobby .create-room-form { display:grid; grid-template-columns:minmax(0,1fr); gap:19px; padding:20px; font-size:15px }
+.lobby input:not([type=radio]) {
+    background:white; padding:12px; border:1px solid #abc8de; font:500 16px system-ui; width:100%;
+    border-radius:9px; color:var(--ink); min-width:0
+}
+.lobby .create-room-form input[type=text],.lobby .create-room-form input:not([type]) { margin-top:8px }
+.lobby input:focus-visible { outline:3px solid #078fcf; outline-offset:1px }
+.lobby fieldset { display:flex; gap:7px; border:0 }
+.lobby legend { margin-bottom:9px }
+.lobby fieldset label { position:relative; flex:1; text-align:center }
+.lobby fieldset input { position:absolute; inset:0; opacity:0; width:100%; cursor:pointer }
+.lobby fieldset span { display:block; line-height:42px; background:white; border:1px solid #abc8de; border-radius:9px }
+.lobby fieldset input:checked+span { background:#d5f3ff; border:2px solid #0086c8; line-height:40px; color:#00568c }
+.lobby fieldset input:focus-visible+span { outline:3px solid #c84566 }
+.lobby p { color:#486782; font-size:14px; line-height:1.6 }
+.lobby p[role=alert] { color:#a02144 }
+.lobby button.sun { background:var(--sun); box-shadow:0 4px #dca642; font-weight:800 }
+.lobby button.sun:disabled { background:#dce7ef; color:#526a80; box-shadow:none; cursor:default }
+.directory { padding:18px 22px 24px; min-width:0 }
+.directory header,.lobby dialog header { display:flex; align-items:center; gap:10px; margin-bottom:14px }
+.directory h1,.lobby dialog h2 { margin-right:auto; font-size:22px }
+.directory h1 small { font-size:16px; color:#007dc5; font-style:italic }
+.lobby .refresh-button,.lobby dialog header button { background:#e1f3ff; color:#21547c; box-shadow:none; border:none; font-size:15px }
+.lobby .phone-create { display:none }
+.directory nav { display:flex; margin:9px 0 14px; border-bottom:1px solid #c3dcec }
+.directory nav button {
+    background:none; border-radius:0; box-shadow:none; border-bottom:3px solid transparent;
+    color:#456783; padding:0 16px; font-size:15px
+}
+.directory nav button[aria-pressed=true] { border-color:#008dd9; color:#0068a9 }
+.directory .empty { display:grid; justify-items:center; gap:12px; padding:52px 0; text-align:center }
+.directory .empty img { width:82px; border-radius:20px; transform:rotate(-7deg); border:4px solid white; box-shadow:var(--shadow) }
+.directory .empty h2 { font-size:19px }
+.directory .room-card {
+    display:grid; grid-template-columns:50px minmax(0,1fr) 80px 80px 84px;
+    align-items:center; gap:14px; width:100%; text-align:left; padding:14px;
+    border:1px solid #d3e4ee; border-radius:12px; box-shadow:0 3px #d5e6f0;
+    margin-top:12px; transform:none; transition:border-color .15s
+}
+.directory .room-card:hover:enabled { border-color:#0098d9; transform:none; filter:none }
+.directory .room-card:disabled { background:#edf5fa; cursor:default; color:#486782 }
+.room-card img { width:100%; border-radius:10px }
+.room-copy { min-width:0 }
+.room-copy strong { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:17px }
+.room-copy small { display:block; font-size:12px; color:#52708a; margin-top:4px }
+.room-card .occupancy { font-size:14px; text-align:center }
+.occupancy span { display:flex; gap:3px; justify-content:center; margin-top:6px }
+.occupancy i { width:12px; height:6px; border-radius:2px; background:#d5e4ef }
+.occupancy .taken { background:#0986c3 }
+.room-card .phase,.room-card .enter { padding:6px; border-radius:7px; text-align:center; font-size:14px }
+.room-card .phase { background:#e1eaf2; color:#425e77 }
+.room-card .phase.waiting { background:#cef3e9; color:#116b60 }
+.room-card .phase.playing { background:#e2e5ff; color:#5542a7 }
+.room-card:enabled .enter { background:#21547c; color:white; padding:11px 6px }
+.lobby dialog { border:0; color:var(--ink); margin:auto; border-radius:18px; width:min(420px,94vw); max-height:90svh }
+.lobby dialog::backdrop { background:#102f5088 }
+.lobby dialog section { padding:20px }
+.lobby dialog h3 { overflow-wrap:anywhere; margin-bottom:8px }
+.lobby dialog .create-room-form { padding:0 }
+.lobby dialog .sun { width:100%; margin-top:14px }
+@media(max-width:1020px) {
+    .lobby-grid { grid-template-columns:260px minmax(0,1fr); gap:14px }
+    .directory .room-card { grid-template-columns:42px minmax(0,1fr) 65px 66px 70px; gap:7px; padding:10px }
+    .club-art { background-size:100% auto; background-color:#daf5ff; height:135px; padding:14px 10px }
+    .club-art h2 { font-size:18px }
+}
+@media(max-width:850px) {
+    .roof.lobby { padding:10px 8px 40px }
+    .lobby .roof-bar { margin:0 0 12px; gap:6px }
+    .lobby-grid { display:block }
+    .club-form { display:none }
+    .directory { padding:12px }
+    .lobby .phone-create { display:block }
+    .directory header { gap:6px }
+    .directory header button { padding:0 9px; font-size:14px }
+    .directory h1 { font-size:18px }
+    .directory nav { justify-content:space-between }
+    .directory nav button { padding:0 4px; font-size:14px }
+    .lobby .network { font-size:11px }
+    .lobby .nick { padding:0 7px }
+}
+@media(max-width:590px) {
+    .directory .room-card {
+        grid-template-columns:40px minmax(0,1fr) 70px;
+        grid-template-areas:'pic copy action' 'phase phase count'; gap:9px; padding:12px
+    }
+    .room-card img { grid-area:pic }
+    .room-copy { grid-area:copy }
+    .room-copy strong { font-size:16px }
+    .room-copy small { font-size:11px }
+    .room-card .occupancy { grid-area:count; font-size:13px }
+    .room-card .phase { grid-area:phase; justify-self:start; padding:4px 10px; font-size:12px }
+    .room-card .enter { grid-area:action }
+    .room-card:disabled .enter { visibility:hidden }
+}
+@media(max-width:360px) {
+    .lobby .roof-bar { gap:4px }
+    .lobby .roof-bar button { padding:0 5px }
+    .lobby .network { font-size:10px }
+    .directory nav button { font-size:12px }
+    .directory header button { font-size:12px; padding:0 7px }
+    .directory h1 { font-size:16px }
+}

@@ -15,6 +15,7 @@
     "typescript": "^5.8.3"
   },
   "scripts": {
+    "art:catalog": "node -r ts-node/register scripts/art-catalog.cjs",
     "start": "ts-node src/index.ts",
     "start:server": "node -r ts-node/register src/server.ts",
     "dev:server": "node --watch -r ts-node/register/transpile-only src/server.ts",
